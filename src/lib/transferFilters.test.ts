@@ -24,6 +24,11 @@ const sampleRows: TransferListItem[] = [
 ];
 
 describe('applyTransferFilters', () => {
+  it('treats non-array API payloads as empty list', () => {
+    expect(applyTransferFilters(undefined, emptyTransferFilters())).toEqual([]);
+    expect(applyTransferFilters({} as unknown, emptyTransferFilters())).toEqual([]);
+  });
+
   it('returns all rows when filters are empty', () => {
     const result = applyTransferFilters(sampleRows, emptyTransferFilters());
     expect(result).toHaveLength(3);

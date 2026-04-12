@@ -32,15 +32,16 @@ const parseAmount = (raw: string): number | undefined => {
  * Filtra por nombre del beneficiario (`payeer`), importe y rango de fechas (YYYY-MM-DD).
  */
 export const applyTransferFilters = (
-  rows: TransferListItem[],
+  rows: TransferListItem[] | undefined | null | unknown,
   filters: TransferListFilterState,
 ): TransferListItem[] => {
+  const list = Array.isArray(rows) ? rows : [];
   const min = parseAmount(filters.minAmount);
   const max = parseAmount(filters.maxAmount);
   const from = filters.dateFrom.trim();
   const to = filters.dateTo.trim();
 
-  return rows.filter((row) => {
+  return list.filter((row) => {
     if (filters.nameQuery.trim() && !includesIgnoreCase(row.payeer.name, filters.nameQuery)) {
       return false;
     }

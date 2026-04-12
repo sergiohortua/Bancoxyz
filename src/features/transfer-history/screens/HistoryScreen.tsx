@@ -1,7 +1,7 @@
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -63,7 +63,8 @@ export const HistoryScreen = () => {
   });
 
   const filtered = useMemo(() => {
-    const rows = transfersQuery.data ?? [];
+    const raw = transfersQuery.data;
+    const rows = Array.isArray(raw) ? raw : [];
     return applyTransferFilters(rows, filters);
   }, [transfersQuery.data, filters]);
 
