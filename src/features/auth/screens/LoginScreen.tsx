@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -7,17 +8,40 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import type { ApiUser } from '@/src/api/types.api';
+import { useAppDispatch } from '@/src/store/hooks';
+import { setCredentials } from '@/src/store/slices/authSlice';
+
+const MOCK_TOKEN = 'demo-mock-jwt';
+
+const buildMockUser = (email: string): ApiUser => ({
+  id: 1,
+  name: 'Gabriel Topaz',
+  email: email.trim(),
+});
 
 export const LoginScreen = () => {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  const onLogin = () => {
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('Datos incompletos', 'Introduce correo y contraseña.');
+      return;
+    }
+    dispatch(setCredentials({ token: MOCK_TOKEN, user: buildMockUser(email) }));
+    router.replace('/(app)');
+  };
 
   return (
     <SafeAreaView
@@ -30,7 +54,7 @@ export const LoginScreen = () => {
           <ThemedText type="title" style={styles.brand}>
             BancoXYZ
           </ThemedText>
-          <ThemedText style={styles.lead}>Inicia sesión en tu cuenta</ThemedText>
+          <ThemedText style={styles.lead}>Inicia sesión en tu cuenta (sesión mock)</ThemedText>
 
           <ThemedText style={styles.label}>Correo electrónico</ThemedText>
           <TextInput
@@ -74,9 +98,7 @@ export const LoginScreen = () => {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => {
-              /* B3: login real / mock */
-            }}
+            onPress={onLogin}
             style={({ pressed }) => [
               styles.button,
               { backgroundColor: colors.tint, opacity: pressed ? 0.88 : 1 },
