@@ -1,17 +1,25 @@
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQuery } from '@tanstack/react-query';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import {
+  bankApiEndpoints,
+  bankRequestWithAuth,
+  isBankApiError,
+  type TransferListItem,
+  type TransferListResponse,
+} from '@/src/api';
+import {
   applyTransferFilters,
   emptyTransferFilters,
   type TransferListFilterState,
 } from '@/src/lib/transferFilters';
-import type { MockTransferRow } from '@/src/mocks/fakeTransfers';
+import { bankQueryKeys } from '@/src/query/queryKeys';
 import { useAppSelector } from '@/src/store/hooks';
 
 const formatMoney = (value: number, currency: string): string => {
@@ -22,13 +30,13 @@ const formatMoney = (value: number, currency: string): string => {
   }
 };
 
-const TransferRow = ({ item }: { item: MockTransferRow }) => {
+const TransferRow = ({ item }: { item: TransferListItem }) => {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
   return (
     <ThemedView style={[styles.row, { borderColor: colors.icon }]}>
-      <ThemedText type="defaultSemiBold">{item.payeeName}</ThemedText>
-      <ThemedText style={styles.meta}>{item.payeeDocument}</ThemedText>
+      <ThemedText type="defaultSemiBold">{item.payeer.name}</ThemedText>
+      <ThemedText style={styles.meta}>{item.payeer.document}</ThemedText>
       <View style={styles.rowFooter}>
         <ThemedText type="subtitle">{formatMoney(item.value, item.currency)}</ThemedText>
         <ThemedText style={[styles.date, { color: colorScheme === 'dark' ? '#9ba1a6' : '#687076' }]}>
@@ -42,10 +50,22 @@ const TransferRow = ({ item }: { item: MockTransferRow }) => {
 export const HistoryScreen = () => {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const transfers = useAppSelector((s) => s.mockBank.transfers);
+  const token = useAppSelector((s) => s.auth.token);
   const [filters, setFilters] = useState<TransferListFilterState>(emptyTransferFilters);
 
-  const filtered = useMemo(() => applyTransferFilters(transfers, filters), [transfers, filters]);
+  const transfersQuery = useQuery({
+    queryKey: bankQueryKeys.transfers(token),
+    queryFn: () =>
+      bankRequestWithAuth<TransferListResponse>(bankApiEndpoints.transferList, {
+        method: 'GET',
+      }),
+    enabled: !!token,
+  });
+
+  const filtered = useMemo(() => {
+    const rows = transfersQuery.data ?? [];
+    return applyTransferFilters(rows, filters);
+  }, [transfersQuery.data, filters]);
 
   const inputSurface = useMemo(
     () => ({
@@ -65,7 +85,7 @@ export const HistoryScreen = () => {
   const listHeader = (
     <ThemedView style={styles.filters}>
       <ThemedText type="subtitle">Filtros</ThemedText>
-      <ThemedText style={styles.filterHint}>Nombre, importe y fechas (AAAA-MM-DD).</ThemedText>
+      <ThemedText style={styles.filterHint}>Nombre del beneficiario, importe y fechas (AAAA-MM-DD).</ThemedText>
       <ThemedText style={styles.label}>Destinatario (nombre)</ThemedText>
       <TextInput
         onChangeText={setField('nameQuery')}
@@ -123,17 +143,43 @@ export const HistoryScreen = () => {
     </ThemedView>
   );
 
+  if (transfersQuery.isPending) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+        <ActivityIndicator size="large" style={styles.centered} />
+      </SafeAreaView>
+    );
+  }
+
+  if (transfersQuery.isError) {
+    return (
+      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
+        <ThemedView style={styles.errorWrap}>
+          <ThemedText style={styles.errorTitle}>No se pudo cargar el historial</ThemedText>
+          <ThemedText style={styles.errorBody}>
+            {isBankApiError(transfersQuery.error)
+              ? transfersQuery.error.message
+              : 'Error desconocido.'}
+          </ThemedText>
+          <Pressable accessibilityRole="button" onPress={() => transfersQuery.refetch()} style={styles.retry}>
+            <ThemedText type="link">Reintentar</ThemedText>
+          </Pressable>
+        </ThemedView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
       <FlatList
         contentContainerStyle={styles.listContent}
         data={filtered}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) => `${item.date}-${item.payeer.document}-${item.value}-${index}`}
         ListEmptyComponent={
           <ThemedView style={styles.empty}>
             <ThemedText type="subtitle">Sin resultados</ThemedText>
             <ThemedText style={styles.emptyText}>
-              No hay transferencias que coincidan con los filtros o el historial mock está vacío.
+              No hay transferencias que coincidan con los filtros o la lista está vacía.
             </ThemedText>
           </ThemedView>
         }
@@ -146,6 +192,7 @@ export const HistoryScreen = () => {
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
+  centered: { marginTop: 48 },
   listContent: {
     paddingBottom: 24,
   },
@@ -209,5 +256,19 @@ const styles = StyleSheet.create({
   emptyText: {
     textAlign: 'center',
     opacity: 0.8,
+  },
+  errorWrap: {
+    padding: 24,
+    gap: 12,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  errorBody: {
+    color: '#c62828',
+  },
+  retry: {
+    alignSelf: 'flex-start',
   },
 });

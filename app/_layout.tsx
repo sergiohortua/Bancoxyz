@@ -1,31 +1,21 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { Provider } from 'react-redux';
+import { QueryClientProvider } from '@tanstack/react-query';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import RootNavigationShell from '@/components/root-navigation-shell';
+import { queryClient } from '@/src/query/queryClient';
 import { store } from '@/src/store';
 
 export const unstable_settings = {
   anchor: '(app)',
 };
 
-const RootLayout = () => {
-  const colorScheme = useColorScheme();
-
-  return (
-    <Provider store={store}>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack initialRouteName="(auth)">
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="(app)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-        </Stack>
-        <StatusBar style="auto" />
-      </ThemeProvider>
-    </Provider>
-  );
-};
+const RootLayout = () => (
+  <Provider store={store}>
+    <QueryClientProvider client={queryClient}>
+      <RootNavigationShell />
+    </QueryClientProvider>
+  </Provider>
+);
 
 export default RootLayout;

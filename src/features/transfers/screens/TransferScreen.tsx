@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -9,29 +10,69 @@ import {
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { addTransfer } from '@/src/store/slices/mockBankSlice';
-import { useAppDispatch, useAppSelector } from '@/src/store/hooks';
+import {
+  bankApiEndpoints,
+  bankRequestWithAuth,
+  isBankApiError,
+  type BalanceResponse,
+  type TransferRequestBody,
+  type TransferResponse,
+} from '@/src/api';
+import { bankQueryKeys } from '@/src/query/queryKeys';
+import { queryClient } from '@/src/query/queryClient';
+import { useAppSelector } from '@/src/store/hooks';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 export const TransferScreen = () => {
   const colorScheme = useColorScheme() ?? 'light';
   const colors = Colors[colorScheme];
-  const dispatch = useAppDispatch();
-  const balance = useAppSelector((s) => s.mockBank.balance);
-  const defaultCurrency = useAppSelector((s) => s.mockBank.currency);
+  const token = useAppSelector((s) => s.auth.token);
+
+  const balanceQuery = useQuery({
+    queryKey: bankQueryKeys.balance(token),
+    queryFn: () =>
+      bankRequestWithAuth<BalanceResponse>(bankApiEndpoints.balance, {
+        method: 'GET',
+      }),
+    enabled: !!token,
+  });
+
+  const balance = balanceQuery.data?.accountBalance ?? 0;
+  const defaultCurrency = balanceQuery.data?.currency ?? 'BRL';
 
   const [amount, setAmount] = useState('');
-  const [payeeName, setPayeeName] = useState('');
   const [payeeDocument, setPayeeDocument] = useState('');
-  const [currency, setCurrency] = useState(defaultCurrency);
+  const [currency, setCurrency] = useState('BRL');
   const [transferDate, setTransferDate] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+
+  const transferMutation = useMutation({
+    mutationFn: (body: TransferRequestBody) =>
+      bankRequestWithAuth<TransferResponse>(bankApiEndpoints.transfer, {
+        method: 'POST',
+        jsonBody: body,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['balance'] });
+      await queryClient.invalidateQueries({ queryKey: ['transfers'] });
+      Alert.alert('Transferencia', 'La operación se registró correctamente.');
+      setAmount('');
+      setPayeeDocument('');
+      setTransferDate('');
+      setCurrency(defaultCurrency);
+    },
+    onError: (error: unknown) => {
+      const msg = isBankApiError(error) ? error.message : 'No se pudo completar la transferencia.';
+      Alert.alert('Error', msg);
+    },
+  });
 
   const inputSurface = useMemo(
     () => ({
@@ -50,15 +91,11 @@ export const TransferScreen = () => {
       return;
     }
     if (value > balance) {
-      setFormError('El importe supera el saldo mock disponible.');
-      return;
-    }
-    if (!payeeName.trim()) {
-      setFormError('Indica el nombre del destinatario.');
+      setFormError('El importe supera el saldo disponible.');
       return;
     }
     if (!payeeDocument.trim()) {
-      setFormError('Indica el documento del destinatario.');
+      setFormError('Indica el documento del destinatario (payeerDocument).');
       return;
     }
     if (!transferDate.trim() || !datePattern.test(transferDate.trim())) {
@@ -70,21 +107,12 @@ export const TransferScreen = () => {
       return;
     }
 
-    dispatch(
-      addTransfer({
-        value,
-        currency: currency.trim().toUpperCase(),
-        date: transferDate.trim(),
-        payeeDocument: payeeDocument.trim(),
-        payeeName: payeeName.trim(),
-      }),
-    );
-    Alert.alert('Transferencia mock', 'Se registró la transferencia en memoria.');
-    setAmount('');
-    setPayeeName('');
-    setPayeeDocument('');
-    setTransferDate('');
-    setCurrency(defaultCurrency);
+    transferMutation.mutate({
+      value,
+      currency: currency.trim().toUpperCase(),
+      payeerDocument: payeeDocument.trim(),
+      transferDate: transferDate.trim(),
+    });
   };
 
   return (
@@ -99,12 +127,13 @@ export const TransferScreen = () => {
           keyboardShouldPersistTaps="handled">
           <ThemedText type="subtitle">Nueva transferencia</ThemedText>
           <ThemedText style={styles.lead}>
-            Programación: usa una fecha futura en formato AAAA-MM-DD.
+            Cuerpo según API: importe, moneda, payeerDocument y transferDate (AAAA-MM-DD).
           </ThemedText>
 
           <ThemedText style={styles.label}>Importe</ThemedText>
           <TextInput
             accessibilityLabel="Importe"
+            editable={!transferMutation.isPending}
             keyboardType="decimal-pad"
             onChangeText={setAmount}
             placeholder="0,00"
@@ -113,21 +142,12 @@ export const TransferScreen = () => {
             value={amount}
           />
 
-          <ThemedText style={styles.label}>Nombre del destinatario</ThemedText>
-          <TextInput
-            accessibilityLabel="Nombre del destinatario"
-            onChangeText={setPayeeName}
-            placeholder="Nombre completo"
-            placeholderTextColor={colors.icon}
-            style={[styles.input, inputSurface]}
-            value={payeeName}
-          />
-
           <ThemedText style={styles.label}>Documento del destinatario</ThemedText>
           <TextInput
             accessibilityLabel="Documento del destinatario"
+            editable={!transferMutation.isPending}
             onChangeText={setPayeeDocument}
-            placeholder="Solo números o alfanumérico"
+            placeholder="payeerDocument"
             placeholderTextColor={colors.icon}
             style={[styles.input, inputSurface]}
             value={payeeDocument}
@@ -137,6 +157,7 @@ export const TransferScreen = () => {
           <TextInput
             accessibilityLabel="Moneda"
             autoCapitalize="characters"
+            editable={!transferMutation.isPending}
             onChangeText={setCurrency}
             placeholder="BRL"
             placeholderTextColor={colors.icon}
@@ -147,6 +168,7 @@ export const TransferScreen = () => {
           <ThemedText style={styles.label}>Fecha de la transferencia</ThemedText>
           <TextInput
             accessibilityLabel="Fecha de la transferencia"
+            editable={!transferMutation.isPending}
             onChangeText={setTransferDate}
             placeholder="2026-04-15"
             placeholderTextColor={colors.icon}
@@ -159,20 +181,32 @@ export const TransferScreen = () => {
           ) : null}
 
           <ThemedView style={[styles.balanceStrip, { backgroundColor: colorScheme === 'dark' ? '#2c2c2e' : '#eef6ff' }]}>
-            <ThemedText style={styles.balanceLabel}>Saldo mock actual</ThemedText>
-            <ThemedText type="defaultSemiBold">
-              {balance.toFixed(2)} {defaultCurrency}
-            </ThemedText>
+            <ThemedText style={styles.balanceLabel}>Saldo actual (API)</ThemedText>
+            {balanceQuery.isPending ? (
+              <ActivityIndicator />
+            ) : (
+              <ThemedText type="defaultSemiBold">
+                {balance.toFixed(2)} {defaultCurrency}
+              </ThemedText>
+            )}
           </ThemedView>
 
           <Pressable
             accessibilityRole="button"
+            disabled={transferMutation.isPending}
             onPress={onSubmit}
             style={({ pressed }) => [
               styles.button,
-              { backgroundColor: colors.tint, opacity: pressed ? 0.88 : 1 },
+              {
+                backgroundColor: colors.tint,
+                opacity: transferMutation.isPending ? 0.65 : pressed ? 0.88 : 1,
+              },
             ]}>
-            <ThemedText style={styles.buttonLabel}>Registrar transferencia</ThemedText>
+            {transferMutation.isPending ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <ThemedText style={styles.buttonLabel}>Enviar transferencia</ThemedText>
+            )}
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -226,6 +260,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   buttonLabel: {
     color: '#fff',

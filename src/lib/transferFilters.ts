@@ -1,4 +1,4 @@
-import type { MockTransferRow } from '@/src/mocks/fakeTransfers';
+import type { TransferListItem } from '@/src/api/types.api';
 
 export type TransferListFilterState = {
   nameQuery: string;
@@ -29,19 +29,19 @@ const parseAmount = (raw: string): number | undefined => {
 };
 
 /**
- * Filtra por nombre de destinatario, importe (min/max) y rango de fechas (YYYY-MM-DD).
+ * Filtra por nombre del beneficiario (`payeer`), importe y rango de fechas (YYYY-MM-DD).
  */
 export const applyTransferFilters = (
-  rows: MockTransferRow[],
+  rows: TransferListItem[],
   filters: TransferListFilterState,
-): MockTransferRow[] => {
+): TransferListItem[] => {
   const min = parseAmount(filters.minAmount);
   const max = parseAmount(filters.maxAmount);
   const from = filters.dateFrom.trim();
   const to = filters.dateTo.trim();
 
   return rows.filter((row) => {
-    if (filters.nameQuery.trim() && !includesIgnoreCase(row.payeeName, filters.nameQuery)) {
+    if (filters.nameQuery.trim() && !includesIgnoreCase(row.payeer.name, filters.nameQuery)) {
       return false;
     }
     if (min !== undefined && row.value < min) {

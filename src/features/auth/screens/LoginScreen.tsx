@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -9,22 +10,21 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useMutation } from '@tanstack/react-query';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import type { ApiUser } from '@/src/api/types.api';
+import {
+  bankApiEndpoints,
+  bankRequest,
+  isBankApiError,
+  type LoginRequestBody,
+  type LoginResponse,
+} from '@/src/api';
 import { useAppDispatch } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
-
-const MOCK_TOKEN = 'demo-mock-jwt';
-
-const buildMockUser = (email: string): ApiUser => ({
-  id: 1,
-  name: 'Gabriel Topaz',
-  email: email.trim(),
-});
 
 export const LoginScreen = () => {
   const colorScheme = useColorScheme() ?? 'light';
@@ -34,13 +34,29 @@ export const LoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
+  const loginMutation = useMutation({
+    mutationFn: (body: LoginRequestBody) =>
+      bankRequest<LoginResponse>(bankApiEndpoints.login, {
+        withAuth: false,
+        jsonBody: body,
+        method: 'POST',
+      }),
+    onSuccess: (data) => {
+      dispatch(setCredentials({ token: data.token, user: data.user }));
+      router.replace('/(app)');
+    },
+    onError: (error: unknown) => {
+      const msg = isBankApiError(error) ? error.message : 'No se pudo iniciar sesión.';
+      Alert.alert('Error de acceso', msg);
+    },
+  });
+
   const onLogin = () => {
     if (!email.trim() || !password.trim()) {
       Alert.alert('Datos incompletos', 'Introduce correo y contraseña.');
       return;
     }
-    dispatch(setCredentials({ token: MOCK_TOKEN, user: buildMockUser(email) }));
-    router.replace('/(app)');
+    loginMutation.mutate({ email: email.trim(), password });
   };
 
   return (
@@ -54,13 +70,14 @@ export const LoginScreen = () => {
           <ThemedText type="title" style={styles.brand}>
             BancoXYZ
           </ThemedText>
-          <ThemedText style={styles.lead}>Inicia sesión en tu cuenta (sesión mock)</ThemedText>
+          <ThemedText style={styles.lead}>Inicia sesión con tu cuenta (API real)</ThemedText>
 
           <ThemedText style={styles.label}>Correo electrónico</ThemedText>
           <TextInput
             accessibilityLabel="Correo electrónico"
             autoCapitalize="none"
             autoComplete="email"
+            editable={!loginMutation.isPending}
             keyboardType="email-address"
             onChangeText={setEmail}
             placeholder="nombre@ejemplo.com"
@@ -81,6 +98,7 @@ export const LoginScreen = () => {
             accessibilityLabel="Contraseña"
             autoCapitalize="none"
             autoComplete="password"
+            editable={!loginMutation.isPending}
             onChangeText={setPassword}
             placeholder="••••••••"
             placeholderTextColor={colors.icon}
@@ -98,12 +116,20 @@ export const LoginScreen = () => {
 
           <Pressable
             accessibilityRole="button"
+            disabled={loginMutation.isPending}
             onPress={onLogin}
             style={({ pressed }) => [
               styles.button,
-              { backgroundColor: colors.tint, opacity: pressed ? 0.88 : 1 },
+              {
+                backgroundColor: colors.tint,
+                opacity: loginMutation.isPending ? 0.65 : pressed ? 0.88 : 1,
+              },
             ]}>
-            <ThemedText style={styles.buttonLabel}>Entrar</ThemedText>
+            {loginMutation.isPending ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <ThemedText style={styles.buttonLabel}>Entrar</ThemedText>
+            )}
           </Pressable>
         </ThemedView>
       </KeyboardAvoidingView>
@@ -149,6 +175,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
+    minHeight: 48,
+    justifyContent: 'center',
   },
   buttonLabel: {
     color: '#fff',
