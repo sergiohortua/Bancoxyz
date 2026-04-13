@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -29,6 +29,66 @@ import { bankQueryKeys } from '@/src/query/queryKeys';
 import { useAppSelector } from '@/src/store/hooks';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Fecha local en AAAA-MM-DD (evita desfases UTC). */
+const formatLocalYmd = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+/** Mañana en hora local (AAAA-MM-DD) como fecha inicial al programar. */
+const tomorrowYmd = (): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return formatLocalYmd(d);
+};
+
+/** Hora local HH:mm (24 h). */
+const formatLocalHm = (d: Date): string => {
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+};
+
+const parseTimeParts = (timeStr: string): { hh: number; mm: number } | null => {
+  const m = timeStr.trim().match(/^(\d{1,2}):(\d{1,2})$/);
+  if (!m) return null;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return null;
+  }
+  return { hh, mm };
+};
+
+const parseLocalDateTimeFromInputs = (dateStr: string, timeStr: string): Date | null => {
+  const d = dateStr.trim();
+  if (!datePattern.test(d)) return null;
+  const tp = parseTimeParts(timeStr);
+  if (!tp) return null;
+  const [y, mo, day] = d.split('-').map(Number);
+  if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(day)) return null;
+  return new Date(y, mo - 1, day, tp.hh, tp.mm, 0, 0);
+};
+
+const validateScheduledInputs = (dateStr: string, timeStr: string): string | null => {
+  const d = dateStr.trim();
+  if (!datePattern.test(d)) return 'La fecha debe ser AAAA-MM-DD.';
+  if (!parseTimeParts(timeStr)) return 'La hora debe ser HH:mm (24 h, minutos 00–59).';
+  const today = formatLocalYmd(new Date());
+  if (d < today) return 'La fecha no puede ser anterior a hoy.';
+  const combined = parseLocalDateTimeFromInputs(d, timeStr);
+  if (!combined) return 'Fecha u hora no válidas.';
+  if (combined.getTime() <= Date.now()) {
+    if (d === today) return 'Hoy debes indicar una hora posterior a la actual.';
+    return 'La fecha y hora deben ser posteriores al momento actual.';
+  }
+  return null;
+};
+
+type ScheduleMode = 'today' | 'scheduled';
 
 const transferErrorTitleFromStatus = (status: number): string => {
   if (status === 401) {
@@ -78,10 +138,44 @@ export const TransferScreen = () => {
   const [amount, setAmount] = useState('');
   const [payeeDocument, setPayeeDocument] = useState('');
   const [currency, setCurrency] = useState('BRL');
-  const [transferDate, setTransferDate] = useState('');
+  const [scheduleMode, setScheduleMode] = useState<ScheduleMode>('today');
+  const [scheduledDateInput, setScheduledDateInput] = useState(() => tomorrowYmd());
+  const [scheduledTimeInput, setScheduledTimeInput] = useState(() => formatLocalHm(new Date()));
   const [formError, setFormError] = useState<string | null>(null);
+  /** Momento (epoch ms) en que se disparará el POST si la app sigue abierta. */
+  const [pendingScheduleFireAt, setPendingScheduleFireAt] = useState<number | null>(null);
+  const [scheduledCountdownSec, setScheduledCountdownSec] = useState(0);
   const [transferSuccessVisible, setTransferSuccessVisible] = useState(false);
   const [transferErrorSheet, setTransferErrorSheet] = useState<{ title: string; message: string } | null>(null);
+
+  const scheduledTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTransferBodyRef = useRef<TransferRequestBody | null>(null);
+
+  const clearScheduledSend = useCallback(() => {
+    if (scheduledTimeoutRef.current !== null) {
+      clearTimeout(scheduledTimeoutRef.current);
+      scheduledTimeoutRef.current = null;
+    }
+    pendingTransferBodyRef.current = null;
+    setPendingScheduleFireAt(null);
+  }, []);
+
+  useEffect(() => {
+    return () => clearScheduledSend();
+  }, [clearScheduledSend]);
+
+  useEffect(() => {
+    if (pendingScheduleFireAt === null) {
+      setScheduledCountdownSec(0);
+      return;
+    }
+    const tick = (): void => {
+      setScheduledCountdownSec(Math.max(0, Math.ceil((pendingScheduleFireAt - Date.now()) / 1000)));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [pendingScheduleFireAt]);
 
   const transferMutation = useMutation({
     mutationFn: async (body: TransferRequestBody) => {
@@ -101,13 +195,16 @@ export const TransferScreen = () => {
       return response;
     },
     onSuccess: async () => {
+      clearScheduledSend();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: bankQueryKeys.balance(token) }),
         queryClient.invalidateQueries({ queryKey: bankQueryKeys.transfers(token) }),
       ]);
       setAmount('');
       setPayeeDocument('');
-      setTransferDate('');
+      setScheduleMode('today');
+      setScheduledDateInput(tomorrowYmd());
+      setScheduledTimeInput(formatLocalHm(new Date()));
       setCurrency(defaultCurrency);
       setTransferSuccessVisible(true);
     },
@@ -125,6 +222,8 @@ export const TransferScreen = () => {
     [],
   );
 
+  const formLocked = transferMutation.isPending || pendingScheduleFireAt !== null;
+
   const onSubmit = () => {
     setFormError(null);
     const value = Number(amount.replace(',', '.'));
@@ -140,21 +239,72 @@ export const TransferScreen = () => {
       setFormError('Indica el documento del destinatario (payeerDocument).');
       return;
     }
-    if (!transferDate.trim() || !datePattern.test(transferDate.trim())) {
-      setFormError('La fecha debe tener formato AAAA-MM-DD.');
-      return;
-    }
     if (!currency.trim()) {
       setFormError('Indica la moneda (p. ej. BRL).');
       return;
     }
 
-    transferMutation.mutate({
+    const body: TransferRequestBody = {
       value,
       currency: currency.trim().toUpperCase(),
       payeerDocument: payeeDocument.trim(),
-      transferDate: transferDate.trim(),
-    });
+      transferDate: '',
+    };
+
+    if (scheduleMode === 'today') {
+      const today = formatLocalYmd(new Date());
+      if (!datePattern.test(today)) {
+        setFormError('La fecha debe tener formato AAAA-MM-DD.');
+        return;
+      }
+      body.transferDate = today;
+      transferMutation.mutate(body);
+      return;
+    }
+
+    const scheduledErr = validateScheduledInputs(scheduledDateInput, scheduledTimeInput);
+    if (scheduledErr) {
+      setFormError(scheduledErr);
+      return;
+    }
+    const dateOnly = scheduledDateInput.trim();
+    const combined = parseLocalDateTimeFromInputs(dateOnly, scheduledTimeInput.trim());
+    if (!combined) {
+      setFormError('Fecha u hora no válidas.');
+      return;
+    }
+    const delayMs = combined.getTime() - Date.now();
+    if (delayMs <= 0) {
+      setFormError('Elige una fecha y hora futuras.');
+      return;
+    }
+
+    body.transferDate = dateOnly;
+    clearScheduledSend();
+    pendingTransferBodyRef.current = body;
+    setPendingScheduleFireAt(combined.getTime());
+    scheduledTimeoutRef.current = setTimeout(() => {
+      scheduledTimeoutRef.current = null;
+      const pending = pendingTransferBodyRef.current;
+      pendingTransferBodyRef.current = null;
+      setPendingScheduleFireAt(null);
+      if (pending) {
+        transferMutation.mutate(pending);
+      }
+    }, delayMs);
+  };
+
+  const selectTodayMode = (): void => {
+    clearScheduledSend();
+    setScheduleMode('today');
+  };
+
+  const selectScheduledMode = (): void => {
+    clearScheduledSend();
+    setScheduleMode('scheduled');
+    const today = formatLocalYmd(new Date());
+    setScheduledDateInput((prev) => (prev >= today ? prev : tomorrowYmd()));
+    setScheduledTimeInput(formatLocalHm(new Date()));
   };
 
   return (
@@ -175,10 +325,10 @@ export const TransferScreen = () => {
             <Text style={styles.screenTitle}>Nueva transferencia</Text>
 
             <NeomorphSurface variant="inset" style={styles.fieldBlock}>
-              <Text style={styles.label}>Importe</Text>
+              <Text style={styles.label}>Valor a transferir</Text>
               <TextInput
                 accessibilityLabel="Importe"
-                editable={!transferMutation.isPending}
+                editable={!formLocked}
                 keyboardType="decimal-pad"
                 onChangeText={setAmount}
                 placeholder="0,00"
@@ -190,7 +340,7 @@ export const TransferScreen = () => {
               <Text style={styles.label}>Documento del destinatario</Text>
               <TextInput
                 accessibilityLabel="Documento del destinatario"
-                editable={!transferMutation.isPending}
+                editable={!formLocked}
                 onChangeText={setPayeeDocument}
                 placeholder="payeerDocument"
                 placeholderTextColor={BankTheme.textMuted}
@@ -202,7 +352,7 @@ export const TransferScreen = () => {
               <TextInput
                 accessibilityLabel="Moneda"
                 autoCapitalize="characters"
-                editable={!transferMutation.isPending}
+                editable={!formLocked}
                 onChangeText={setCurrency}
                 placeholder="BRL"
                 placeholderTextColor={BankTheme.textMuted}
@@ -210,19 +360,112 @@ export const TransferScreen = () => {
                 value={currency}
               />
 
-              <Text style={styles.label}>Fecha de la transferencia</Text>
-              <TextInput
-                accessibilityLabel="Fecha de la transferencia"
-                editable={!transferMutation.isPending}
-                onChangeText={setTransferDate}
-                placeholder="2026-04-15"
-                placeholderTextColor={BankTheme.textMuted}
-                style={[styles.input, inputSurface]}
-                value={transferDate}
-              />
+              <Text style={styles.label}>Cuándo transferir</Text>
+              <View style={styles.scheduleRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: scheduleMode === 'today' }}
+                  disabled={formLocked}
+                  onPress={selectTodayMode}
+                  style={({ pressed }) => [
+                    styles.scheduleChip,
+                    scheduleMode === 'today' && styles.scheduleChipActive,
+                    pressed && styles.scheduleChipPressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.scheduleChipLabel,
+                      scheduleMode === 'today' && styles.scheduleChipLabelActive,
+                    ]}>
+                    Hoy
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: scheduleMode === 'scheduled' }}
+                  disabled={formLocked}
+                  onPress={selectScheduledMode}
+                  style={({ pressed }) => [
+                    styles.scheduleChip,
+                    scheduleMode === 'scheduled' && styles.scheduleChipActive,
+                    pressed && styles.scheduleChipPressed,
+                  ]}>
+                  <Text
+                    style={[
+                      styles.scheduleChipLabel,
+                      scheduleMode === 'scheduled' && styles.scheduleChipLabelActive,
+                    ]}>
+                    Programar
+                  </Text>
+                </Pressable>
+              </View>
+              <Text style={styles.scheduleHint}>
+                {scheduleMode === 'today'
+                  ? 'Se enviará con la fecha de hoy (solo día) al confirmar.'
+                  : 'La petición se enviará en la fecha y hora indicadas; el cuerpo solo incluye la fecha (AAAA-MM-DD). Mantén la app abierta hasta el envío.'}
+              </Text>
+
+              {scheduleMode === 'today' ? (
+                <>
+                  <Text style={styles.label}>Fecha de hoy</Text>
+                  <Text style={[styles.input, inputSurface, styles.scheduledPreview, styles.inputReadonly]}>
+                    {formatLocalYmd(new Date())}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.label}>Fecha programada</Text>
+                  <TextInput
+                    accessibilityLabel="Fecha programada AAAA-MM-DD"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!formLocked}
+                    keyboardType="numbers-and-punctuation"
+                    onChangeText={setScheduledDateInput}
+                    placeholder="AAAA-MM-DD"
+                    placeholderTextColor={BankTheme.textMuted}
+                    style={[styles.input, inputSurface]}
+                    value={scheduledDateInput}
+                  />
+                  <Text style={styles.label}>Hora (24 h)</Text>
+                  <TextInput
+                    accessibilityLabel="Hora programada HH:mm"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!formLocked}
+                    keyboardType="numbers-and-punctuation"
+                    onChangeText={setScheduledTimeInput}
+                    placeholder="HH:mm"
+                    placeholderTextColor={BankTheme.textMuted}
+                    style={[styles.input, inputSurface]}
+                    value={scheduledTimeInput}
+                  />
+                </>
+              )}
             </NeomorphSurface>
 
             {formError ? <Text style={styles.error}>{formError}</Text> : null}
+
+            {pendingScheduleFireAt !== null ? (
+              <View style={styles.schedulePendingBanner}>
+                <Text style={styles.schedulePendingText}>
+                  Envío programado: se enviará en {scheduledCountdownSec}s. Mantén la app abierta hasta el envío; si la
+                  cierras, no se garantiza la petición.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancelar envío programado"
+                  disabled={transferMutation.isPending}
+                  onPress={clearScheduledSend}
+                  style={({ pressed }) => [
+                    styles.scheduleCancelBtn,
+                    pressed && styles.scheduleChipPressed,
+                    transferMutation.isPending && styles.scheduleCancelBtnDisabled,
+                  ]}>
+                  <Text style={styles.scheduleCancelBtnLabel}>Cancelar programación</Text>
+                </Pressable>
+              </View>
+            ) : null}
 
             <NeomorphSurface style={styles.balanceStrip}>
               <Text style={styles.balanceLabel}>Saldo actual (API)</Text>
@@ -237,17 +480,19 @@ export const TransferScreen = () => {
 
             <Pressable
               accessibilityRole="button"
-              disabled={transferMutation.isPending}
+              disabled={formLocked}
               onPress={onSubmit}
               style={({ pressed }) => [
                 styles.buttonWrap,
-                { opacity: transferMutation.isPending ? 0.65 : pressed ? 0.9 : 1 },
+                { opacity: formLocked ? 0.65 : pressed ? 0.9 : 1 },
               ]}>
               <View style={styles.buttonSolid}>
                 {transferMutation.isPending ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.buttonLabel}>Enviar transferencia</Text>
+                  <Text style={styles.buttonLabel}>
+                    {pendingScheduleFireAt !== null ? 'Programada…' : 'Enviar transferencia'}
+                  </Text>
                 )}
               </View>
             </Pressable>
@@ -364,11 +609,88 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
+  inputReadonly: {
+    opacity: 0.65,
+  },
+  scheduleRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  scheduleChip: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+    backgroundColor: BankTheme.inset,
+  },
+  scheduleChipActive: {
+    backgroundColor: BankTheme.primarySolid,
+    borderColor: BankTheme.primarySolid,
+  },
+  scheduleChipPressed: {
+    opacity: 0.88,
+  },
+  scheduleChipLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: BankTheme.textSecondary,
+  },
+  scheduleChipLabelActive: {
+    color: '#fff',
+  },
+  scheduleHint: {
+    marginTop: 8,
+    fontSize: 12,
+    lineHeight: 17,
+    color: BankTheme.textMuted,
+    fontWeight: '500',
+  },
+  scheduledPreview: {
+    marginTop: 6,
+    paddingVertical: 14,
+    fontSize: 16,
+    fontWeight: '600',
+  },
   error: {
     marginTop: 10,
     fontSize: 14,
     color: BankTheme.danger,
     fontWeight: '600',
+  },
+  schedulePendingBanner: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: BankTheme.inset,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+    gap: 10,
+  },
+  schedulePendingText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: BankTheme.textSecondary,
+    fontWeight: '600',
+  },
+  scheduleCancelBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: BankTheme.surface,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+  },
+  scheduleCancelBtnDisabled: {
+    opacity: 0.45,
+  },
+  scheduleCancelBtnLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
   },
   balanceStrip: {
     marginTop: 16,

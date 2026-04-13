@@ -35,7 +35,7 @@ export type TransferRequestBody = {
   value: number;
   currency: string;
   payeerDocument: string;
-  /** Fecha acordada con la API (p. ej. YYYY-MM-DD). */
+  /** Fecha de la transferencia (AAAA-MM-DD). */
   transferDate: string;
 };
 

@@ -105,7 +105,7 @@ export const HistoryScreen = () => {
       />
       <View style={styles.rowTwo}>
         <View style={styles.half}>
-          <Text style={styles.label}>Importe mín.</Text>
+          <Text style={styles.label}>Valor mín.</Text>
           <TextInput
             keyboardType="decimal-pad"
             onChangeText={setField('minAmount')}
@@ -116,7 +116,7 @@ export const HistoryScreen = () => {
           />
         </View>
         <View style={styles.half}>
-          <Text style={styles.label}>Importe máx.</Text>
+          <Text style={styles.label}>Valor máx.</Text>
           <TextInput
             keyboardType="decimal-pad"
             onChangeText={setField('maxAmount')}
