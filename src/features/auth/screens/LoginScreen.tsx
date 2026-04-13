@@ -32,6 +32,7 @@ type LoginErrorSheet = { title: string; message: string };
 
 export const LoginScreen = () => {
   const router = useRouter();
+  console.log('Router', router);
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');

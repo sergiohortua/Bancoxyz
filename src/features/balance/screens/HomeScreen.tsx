@@ -1,3 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -10,16 +13,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
-import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { bankScreenBottomPadding, BankTheme, bankSubtitle, bankTitle } from '@/constants/bank-theme';
+import { bankScreenBottomPadding, bankSubtitle, BankTheme, bankTitle } from '@/constants/bank-theme';
 import { bankApiEndpoints, bankRequestWithAuth, isBankApiError, type BalanceResponse } from '@/src/api';
-import { bankQueryKeys } from '@/src/query/queryKeys';
 import { queryClient } from '@/src/query/queryClient';
-import { clearCredentials } from '@/src/store/slices/authSlice';
+import { bankQueryKeys } from '@/src/query/queryKeys';
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks';
+import { clearCredentials } from '@/src/store/slices/authSlice';
 
 const formatMoney = (value: number, currency: string): string => {
   try {
@@ -46,6 +46,8 @@ export const HomeScreen = () => {
       }),
     enabled: !!token,
   });
+
+  console.log('balanceQuery', balanceQuery.data);
 
   const onLogout = () => {
     setLogoutModalVisible(true);
@@ -123,8 +125,6 @@ export const HomeScreen = () => {
               </Text>
             )}
           </View>
-
-          <Text style={styles.hint}>Saldo obtenido desde la API (GET /balance).</Text>
         </ScrollView>
       </SafeAreaView>
 
