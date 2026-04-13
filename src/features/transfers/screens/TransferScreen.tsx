@@ -1,3 +1,4 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -12,7 +13,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { NeomorphSurface } from '@/components/ui/neomorph-surface';
 import { bankScreenBottomPadding, BankTheme } from '@/constants/bank-theme';
@@ -24,8 +24,8 @@ import {
   type TransferRequestBody,
   type TransferResponse,
 } from '@/src/api';
-import { bankQueryKeys } from '@/src/query/queryKeys';
 import { queryClient } from '@/src/query/queryClient';
+import { bankQueryKeys } from '@/src/query/queryKeys';
 import { useAppSelector } from '@/src/store/hooks';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -173,9 +173,6 @@ export const TransferScreen = () => {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}>
             <Text style={styles.screenTitle}>Nueva transferencia</Text>
-            <Text style={styles.lead}>
-              Cuerpo según API: importe, moneda, payeerDocument y transferDate (AAAA-MM-DD).
-            </Text>
 
             <NeomorphSurface variant="inset" style={styles.fieldBlock}>
               <Text style={styles.label}>Importe</Text>
