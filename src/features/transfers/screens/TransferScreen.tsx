@@ -59,8 +59,10 @@ export const TransferScreen = () => {
         jsonBody: body,
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['balance'] });
-      await queryClient.invalidateQueries({ queryKey: ['transfers'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: bankQueryKeys.balance(token) }),
+        queryClient.invalidateQueries({ queryKey: bankQueryKeys.transfers(token) }),
+      ]);
       Alert.alert('Transferencia', 'La operación se registró correctamente.');
       setAmount('');
       setPayeeDocument('');
