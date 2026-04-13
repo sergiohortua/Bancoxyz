@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -30,6 +30,35 @@ import { useAppSelector } from '@/src/store/hooks';
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
+const transferErrorTitleFromStatus = (status: number): string => {
+  if (status === 401) {
+    return 'No autorizado';
+  }
+  if (status === 400) {
+    return 'Solicitud inválida';
+  }
+  if (status >= 500) {
+    return 'Error del servidor';
+  }
+  return 'Error';
+};
+
+const transferErrorFromUnknown = (error: unknown): { title: string; message: string } => {
+  if (isBankApiError(error)) {
+    return {
+      title: transferErrorTitleFromStatus(error.status),
+      message: error.message,
+    };
+  }
+  if (error instanceof Error && error.message.length > 0) {
+    return { title: 'Error', message: error.message };
+  }
+  return {
+    title: 'Error',
+    message: 'No se pudo completar la transferencia.',
+  };
+};
+
 export const TransferScreen = () => {
   const insets = useSafeAreaInsets();
   const token = useAppSelector((s) => s.auth.token);
@@ -51,6 +80,8 @@ export const TransferScreen = () => {
   const [currency, setCurrency] = useState('BRL');
   const [transferDate, setTransferDate] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [transferSuccessVisible, setTransferSuccessVisible] = useState(false);
+  const [transferErrorSheet, setTransferErrorSheet] = useState<{ title: string; message: string } | null>(null);
 
   const transferMutation = useMutation({
     mutationFn: async (body: TransferRequestBody) => {
@@ -74,15 +105,14 @@ export const TransferScreen = () => {
         queryClient.invalidateQueries({ queryKey: bankQueryKeys.balance(token) }),
         queryClient.invalidateQueries({ queryKey: bankQueryKeys.transfers(token) }),
       ]);
-      Alert.alert('Transferencia', 'La operación se registró correctamente.');
       setAmount('');
       setPayeeDocument('');
       setTransferDate('');
       setCurrency(defaultCurrency);
+      setTransferSuccessVisible(true);
     },
     onError: (error: unknown) => {
-      const msg = isBankApiError(error) ? error.message : 'No se pudo completar la transferencia.';
-      Alert.alert('Error', msg);
+      setTransferErrorSheet(transferErrorFromUnknown(error));
     },
   });
 
@@ -227,6 +257,70 @@ export const TransferScreen = () => {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={transferSuccessVisible}
+        onRequestClose={() => setTransferSuccessVisible(false)}>
+        <View style={styles.successModalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            onPress={() => setTransferSuccessVisible(false)}
+            style={styles.successModalBackdrop}
+          />
+          <View style={styles.successModalCenter} pointerEvents="box-none">
+            <View
+              style={[
+                styles.successCard,
+                { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}>
+              <Text style={styles.successTitle}>Transferencia</Text>
+              <Text style={styles.successMessage}>La operación se registró correctamente.</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setTransferSuccessVisible(false)}
+                style={({ pressed }) => [styles.successBtn, pressed && styles.successBtnPressed]}>
+                <Text style={styles.successBtnLabel}>Aceptar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={transferErrorSheet !== null}
+        onRequestClose={() => setTransferErrorSheet(null)}>
+        <View style={styles.successModalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            onPress={() => setTransferErrorSheet(null)}
+            style={styles.successModalBackdrop}
+          />
+          <View style={styles.successModalCenter} pointerEvents="box-none">
+            <View
+              style={[
+                styles.successCard,
+                { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}>
+              <Text style={styles.errorSheetTitle} numberOfLines={2}>
+                {transferErrorSheet?.title}
+              </Text>
+              <Text style={styles.errorSheetMessage}>{transferErrorSheet?.message}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setTransferErrorSheet(null)}
+                style={({ pressed }) => [styles.successBtn, pressed && styles.successBtnPressed]}>
+                <Text style={styles.successBtnLabel}>Aceptar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -322,5 +416,76 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: '800',
+  },
+  successModalRoot: {
+    flex: 1,
+  },
+  successModalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  successModalCenter: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  successCard: {
+    backgroundColor: BankTheme.surface,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.4,
+        shadowRadius: 20,
+      },
+      default: { elevation: 14 },
+    }),
+  },
+  successTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
+    letterSpacing: -0.3,
+  },
+  successMessage: {
+    marginTop: 10,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+    color: BankTheme.textSecondary,
+  },
+  successBtn: {
+    marginTop: 22,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BankTheme.primarySolid,
+  },
+  successBtnPressed: {
+    opacity: 0.88,
+  },
+  successBtnLabel: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#fff',
+  },
+  errorSheetTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: BankTheme.danger,
+    letterSpacing: -0.3,
+  },
+  errorSheetMessage: {
+    marginTop: 10,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+    color: BankTheme.textSecondary,
   },
 });
