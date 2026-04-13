@@ -7,15 +7,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { NeomorphSurface } from '@/components/ui/neomorph-surface';
+import { bankScreenBottomPadding, BankTheme } from '@/constants/bank-theme';
 import {
   bankApiEndpoints,
   bankRequestWithAuth,
@@ -31,8 +31,7 @@ import { useAppSelector } from '@/src/store/hooks';
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 export const TransferScreen = () => {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const token = useAppSelector((s) => s.auth.token);
 
   const balanceQuery = useQuery({
@@ -76,11 +75,11 @@ export const TransferScreen = () => {
 
   const inputSurface = useMemo(
     () => ({
-      color: colors.text,
-      borderColor: colors.icon,
-      backgroundColor: colorScheme === 'dark' ? '#1c1c1e' : '#f5f5f5',
+      color: BankTheme.textPrimary,
+      borderColor: 'transparent',
+      backgroundColor: 'transparent',
     }),
-    [colorScheme, colors.icon, colors.text],
+    [],
   );
 
   const onSubmit = () => {
@@ -116,156 +115,199 @@ export const TransferScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-        keyboardVerticalOffset={72}>
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardDismissMode="on-drag"
-          keyboardShouldPersistTaps="handled">
-          <ThemedText type="subtitle">Nueva transferencia</ThemedText>
-          <ThemedText style={styles.lead}>
-            Cuerpo según API: importe, moneda, payeerDocument y transferDate (AAAA-MM-DD).
-          </ThemedText>
+    <View style={styles.canvas}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.flex}
+          keyboardVerticalOffset={72}>
+          <ScrollView
+            contentContainerStyle={[
+              styles.scroll,
+              { paddingBottom: bankScreenBottomPadding(insets.bottom) },
+            ]}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <Text style={styles.screenTitle}>Nueva transferencia</Text>
+            <Text style={styles.lead}>
+              Cuerpo según API: importe, moneda, payeerDocument y transferDate (AAAA-MM-DD).
+            </Text>
 
-          <ThemedText style={styles.label}>Importe</ThemedText>
-          <TextInput
-            accessibilityLabel="Importe"
-            editable={!transferMutation.isPending}
-            keyboardType="decimal-pad"
-            onChangeText={setAmount}
-            placeholder="0,00"
-            placeholderTextColor={colors.icon}
-            style={[styles.input, inputSurface]}
-            value={amount}
-          />
+            <NeomorphSurface variant="inset" style={styles.fieldBlock}>
+              <Text style={styles.label}>Importe</Text>
+              <TextInput
+                accessibilityLabel="Importe"
+                editable={!transferMutation.isPending}
+                keyboardType="decimal-pad"
+                onChangeText={setAmount}
+                placeholder="0,00"
+                placeholderTextColor={BankTheme.textMuted}
+                style={[styles.input, inputSurface]}
+                value={amount}
+              />
 
-          <ThemedText style={styles.label}>Documento del destinatario</ThemedText>
-          <TextInput
-            accessibilityLabel="Documento del destinatario"
-            editable={!transferMutation.isPending}
-            onChangeText={setPayeeDocument}
-            placeholder="payeerDocument"
-            placeholderTextColor={colors.icon}
-            style={[styles.input, inputSurface]}
-            value={payeeDocument}
-          />
+              <Text style={styles.label}>Documento del destinatario</Text>
+              <TextInput
+                accessibilityLabel="Documento del destinatario"
+                editable={!transferMutation.isPending}
+                onChangeText={setPayeeDocument}
+                placeholder="payeerDocument"
+                placeholderTextColor={BankTheme.textMuted}
+                style={[styles.input, inputSurface]}
+                value={payeeDocument}
+              />
 
-          <ThemedText style={styles.label}>Moneda</ThemedText>
-          <TextInput
-            accessibilityLabel="Moneda"
-            autoCapitalize="characters"
-            editable={!transferMutation.isPending}
-            onChangeText={setCurrency}
-            placeholder="BRL"
-            placeholderTextColor={colors.icon}
-            style={[styles.input, inputSurface]}
-            value={currency}
-          />
+              <Text style={styles.label}>Moneda</Text>
+              <TextInput
+                accessibilityLabel="Moneda"
+                autoCapitalize="characters"
+                editable={!transferMutation.isPending}
+                onChangeText={setCurrency}
+                placeholder="BRL"
+                placeholderTextColor={BankTheme.textMuted}
+                style={[styles.input, inputSurface]}
+                value={currency}
+              />
 
-          <ThemedText style={styles.label}>Fecha de la transferencia</ThemedText>
-          <TextInput
-            accessibilityLabel="Fecha de la transferencia"
-            editable={!transferMutation.isPending}
-            onChangeText={setTransferDate}
-            placeholder="2026-04-15"
-            placeholderTextColor={colors.icon}
-            style={[styles.input, inputSurface]}
-            value={transferDate}
-          />
+              <Text style={styles.label}>Fecha de la transferencia</Text>
+              <TextInput
+                accessibilityLabel="Fecha de la transferencia"
+                editable={!transferMutation.isPending}
+                onChangeText={setTransferDate}
+                placeholder="2026-04-15"
+                placeholderTextColor={BankTheme.textMuted}
+                style={[styles.input, inputSurface]}
+                value={transferDate}
+              />
+            </NeomorphSurface>
 
-          {formError ? (
-            <ThemedText style={[styles.error, { color: '#c62828' }]}>{formError}</ThemedText>
-          ) : null}
+            {formError ? <Text style={styles.error}>{formError}</Text> : null}
 
-          <ThemedView style={[styles.balanceStrip, { backgroundColor: colorScheme === 'dark' ? '#2c2c2e' : '#eef6ff' }]}>
-            <ThemedText style={styles.balanceLabel}>Saldo actual (API)</ThemedText>
-            {balanceQuery.isPending ? (
-              <ActivityIndicator />
-            ) : (
-              <ThemedText type="defaultSemiBold">
-                {balance.toFixed(2)} {defaultCurrency}
-              </ThemedText>
-            )}
-          </ThemedView>
+            <NeomorphSurface style={styles.balanceStrip}>
+              <Text style={styles.balanceLabel}>Saldo actual (API)</Text>
+              {balanceQuery.isPending ? (
+                <ActivityIndicator color={BankTheme.accent} />
+              ) : (
+                <Text style={styles.balanceValue}>
+                  {balance.toFixed(2)} {defaultCurrency}
+                </Text>
+              )}
+            </NeomorphSurface>
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={transferMutation.isPending}
-            onPress={onSubmit}
-            style={({ pressed }) => [
-              styles.button,
-              {
-                backgroundColor: colors.tint,
-                opacity: transferMutation.isPending ? 0.65 : pressed ? 0.88 : 1,
-              },
-            ]}>
-            {transferMutation.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <ThemedText style={styles.buttonLabel}>Enviar transferencia</ThemedText>
-            )}
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            <Pressable
+              accessibilityRole="button"
+              disabled={transferMutation.isPending}
+              onPress={onSubmit}
+              style={({ pressed }) => [
+                styles.buttonWrap,
+                { opacity: transferMutation.isPending ? 0.65 : pressed ? 0.9 : 1 },
+              ]}>
+              <View style={styles.buttonSolid}>
+                {transferMutation.isPending ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.buttonLabel}>Enviar transferencia</Text>
+                )}
+              </View>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  canvas: {
+    flex: 1,
+    backgroundColor: BankTheme.canvas,
+  },
   safe: { flex: 1 },
   flex: { flex: 1 },
   scroll: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    gap: 6,
+    paddingHorizontal: 22,
+    paddingTop: 12,
+    gap: 4,
+  },
+  screenTitle: {
+    color: BankTheme.textPrimary,
+    fontSize: 22,
+    fontWeight: '800',
+    marginBottom: 4,
   },
   lead: {
-    marginBottom: 12,
-    opacity: 0.8,
+    marginBottom: 16,
+    color: BankTheme.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  fieldBlock: {
+    padding: 18,
+    gap: 2,
   },
   label: {
     marginTop: 10,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
+    color: BankTheme.textSecondary,
   },
   input: {
     marginTop: 6,
-    borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
+    fontWeight: '500',
   },
   error: {
-    marginTop: 8,
+    marginTop: 10,
     fontSize: 14,
+    color: BankTheme.danger,
+    fontWeight: '600',
   },
   balanceStrip: {
     marginTop: 16,
-    padding: 12,
-    borderRadius: 10,
+    padding: 16,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   balanceLabel: {
     fontSize: 13,
-    opacity: 0.85,
+    color: BankTheme.textSecondary,
+    fontWeight: '600',
   },
-  button: {
-    marginTop: 20,
-    borderRadius: 10,
-    paddingVertical: 14,
+  balanceValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
+  },
+  buttonWrap: {
+    marginTop: 22,
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.35,
+        shadowRadius: 14,
+      },
+      default: { elevation: 8 },
+    }),
+  },
+  buttonSolid: {
+    borderRadius: 16,
+    paddingVertical: 16,
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: 52,
     justifyContent: 'center',
+    backgroundColor: BankTheme.primarySolid,
   },
   buttonLabel: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '800',
   },
 });

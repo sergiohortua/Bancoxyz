@@ -1,12 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { NeomorphSurface } from '@/components/ui/neomorph-surface';
+import { bankScreenBottomPadding, BankTheme } from '@/constants/bank-theme';
 import {
   bankApiEndpoints,
   bankRequestWithAuth,
@@ -31,25 +37,20 @@ const formatMoney = (value: number, currency: string): string => {
 };
 
 const TransferRow = ({ item }: { item: TransferListItem }) => {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
   return (
-    <ThemedView style={[styles.row, { borderColor: colors.icon }]}>
-      <ThemedText type="defaultSemiBold">{item.payeer.name}</ThemedText>
-      <ThemedText style={styles.meta}>{item.payeer.document}</ThemedText>
+    <NeomorphSurface style={styles.row}>
+      <Text style={styles.rowName}>{item.payeer.name}</Text>
+      <Text style={styles.meta}>{item.payeer.document}</Text>
       <View style={styles.rowFooter}>
-        <ThemedText type="subtitle">{formatMoney(item.value, item.currency)}</ThemedText>
-        <ThemedText style={[styles.date, { color: colorScheme === 'dark' ? '#9ba1a6' : '#687076' }]}>
-          {item.date}
-        </ThemedText>
+        <Text style={styles.rowAmount}>{formatMoney(item.value, item.currency)}</Text>
+        <Text style={styles.date}>{item.date}</Text>
       </View>
-    </ThemedView>
+    </NeomorphSurface>
   );
 };
 
 export const HistoryScreen = () => {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
+  const insets = useSafeAreaInsets();
   const token = useAppSelector((s) => s.auth.token);
   const [filters, setFilters] = useState<TransferListFilterState>(emptyTransferFilters);
 
@@ -70,11 +71,11 @@ export const HistoryScreen = () => {
 
   const inputSurface = useMemo(
     () => ({
-      color: colors.text,
-      borderColor: colors.icon,
-      backgroundColor: colorScheme === 'dark' ? '#1c1c1e' : '#f5f5f5',
+      color: BankTheme.textPrimary,
+      backgroundColor: 'transparent',
+      borderColor: 'transparent',
     }),
-    [colorScheme, colors.icon, colors.text],
+    [],
   );
 
   const setField =
@@ -84,36 +85,36 @@ export const HistoryScreen = () => {
     };
 
   const listHeader = (
-    <ThemedView style={styles.filters}>
-      <ThemedText type="subtitle">Filtros</ThemedText>
-      <ThemedText style={styles.filterHint}>Nombre del beneficiario, importe y fechas (AAAA-MM-DD).</ThemedText>
-      <ThemedText style={styles.label}>Destinatario (nombre)</ThemedText>
+    <NeomorphSurface variant="inset" style={styles.filters}>
+      <Text style={styles.filtersTitle}>Filtros</Text>
+      <Text style={styles.filterHint}>Nombre del beneficiario, importe y fechas (AAAA-MM-DD).</Text>
+      <Text style={styles.label}>Destinatario (nombre)</Text>
       <TextInput
         onChangeText={setField('nameQuery')}
         placeholder="Contiene…"
-        placeholderTextColor={colors.icon}
+        placeholderTextColor={BankTheme.textMuted}
         style={[styles.input, inputSurface]}
         value={filters.nameQuery}
       />
       <View style={styles.rowTwo}>
         <View style={styles.half}>
-          <ThemedText style={styles.label}>Importe mín.</ThemedText>
+          <Text style={styles.label}>Importe mín.</Text>
           <TextInput
             keyboardType="decimal-pad"
             onChangeText={setField('minAmount')}
             placeholder="0"
-            placeholderTextColor={colors.icon}
+            placeholderTextColor={BankTheme.textMuted}
             style={[styles.input, inputSurface]}
             value={filters.minAmount}
           />
         </View>
         <View style={styles.half}>
-          <ThemedText style={styles.label}>Importe máx.</ThemedText>
+          <Text style={styles.label}>Importe máx.</Text>
           <TextInput
             keyboardType="decimal-pad"
             onChangeText={setField('maxAmount')}
             placeholder="9999"
-            placeholderTextColor={colors.icon}
+            placeholderTextColor={BankTheme.textMuted}
             style={[styles.input, inputSurface]}
             value={filters.maxAmount}
           />
@@ -121,104 +122,127 @@ export const HistoryScreen = () => {
       </View>
       <View style={styles.rowTwo}>
         <View style={styles.half}>
-          <ThemedText style={styles.label}>Desde fecha</ThemedText>
+          <Text style={styles.label}>Desde fecha</Text>
           <TextInput
             onChangeText={setField('dateFrom')}
             placeholder="2026-03-01"
-            placeholderTextColor={colors.icon}
+            placeholderTextColor={BankTheme.textMuted}
             style={[styles.input, inputSurface]}
             value={filters.dateFrom}
           />
         </View>
         <View style={styles.half}>
-          <ThemedText style={styles.label}>Hasta fecha</ThemedText>
+          <Text style={styles.label}>Hasta fecha</Text>
           <TextInput
             onChangeText={setField('dateTo')}
             placeholder="2026-12-31"
-            placeholderTextColor={colors.icon}
+            placeholderTextColor={BankTheme.textMuted}
             style={[styles.input, inputSurface]}
             value={filters.dateTo}
           />
         </View>
       </View>
-    </ThemedView>
+    </NeomorphSurface>
   );
 
   if (transfersQuery.isPending) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-        <ActivityIndicator size="large" style={styles.centered} />
-      </SafeAreaView>
+      <View style={styles.canvas}>
+        <SafeAreaView style={styles.safe} edges={['top']}>
+          <ActivityIndicator color={BankTheme.accent} size="large" style={styles.centered} />
+        </SafeAreaView>
+      </View>
     );
   }
 
   if (transfersQuery.isError) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-        <ThemedView style={styles.errorWrap}>
-          <ThemedText style={styles.errorTitle}>No se pudo cargar el historial</ThemedText>
-          <ThemedText style={styles.errorBody}>
-            {isBankApiError(transfersQuery.error)
-              ? transfersQuery.error.message
-              : 'Error desconocido.'}
-          </ThemedText>
-          <Pressable accessibilityRole="button" onPress={() => transfersQuery.refetch()} style={styles.retry}>
-            <ThemedText type="link">Reintentar</ThemedText>
-          </Pressable>
-        </ThemedView>
-      </SafeAreaView>
+      <View style={styles.canvas}>
+        <SafeAreaView style={styles.safe} edges={['top']}>
+          <NeomorphSurface style={styles.errorWrap}>
+            <Text style={styles.errorTitle}>No se pudo cargar el historial</Text>
+            <Text style={styles.errorBody}>
+              {isBankApiError(transfersQuery.error)
+                ? transfersQuery.error.message
+                : 'Error desconocido.'}
+            </Text>
+            <Pressable accessibilityRole="button" onPress={() => transfersQuery.refetch()} style={styles.retry}>
+              <Text style={styles.retryText}>Reintentar</Text>
+            </Pressable>
+          </NeomorphSurface>
+        </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top']}>
-      <FlatList
-        contentContainerStyle={styles.listContent}
-        data={filtered}
-        keyExtractor={(item, index) => `${item.date}-${item.payeer.document}-${item.value}-${index}`}
-        ListEmptyComponent={
-          <ThemedView style={styles.empty}>
-            <ThemedText type="subtitle">Sin resultados</ThemedText>
-            <ThemedText style={styles.emptyText}>
-              No hay transferencias que coincidan con los filtros o la lista está vacía.
-            </ThemedText>
-          </ThemedView>
-        }
-        ListHeaderComponent={listHeader}
-        renderItem={({ item }) => <TransferRow item={item} />}
-      />
-    </SafeAreaView>
+    <View style={styles.canvas}>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <FlatList
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: bankScreenBottomPadding(insets.bottom) },
+          ]}
+          data={filtered}
+          keyExtractor={(item, index) => `${item.date}-${item.payeer.document}-${item.value}-${index}`}
+          ListEmptyComponent={
+            <NeomorphSurface style={styles.empty}>
+              <Text style={styles.emptyTitle}>Sin resultados</Text>
+              <Text style={styles.emptyText}>
+                No hay transferencias que coincidan con los filtros o la lista está vacía.
+              </Text>
+            </NeomorphSurface>
+          }
+          ListHeaderComponent={listHeader}
+          renderItem={({ item }) => <TransferRow item={item} />}
+          showsVerticalScrollIndicator={false}
+        />
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  canvas: {
+    flex: 1,
+    backgroundColor: BankTheme.canvas,
+  },
   safe: { flex: 1 },
   centered: { marginTop: 48 },
   listContent: {
-    paddingBottom: 24,
+    paddingTop: 12,
   },
   filters: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: 6,
+    marginHorizontal: 20,
+    marginBottom: 16,
+    padding: 18,
+    gap: 4,
+  },
+  filtersTitle: {
+    color: BankTheme.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 4,
   },
   filterHint: {
     fontSize: 13,
-    opacity: 0.75,
+    color: BankTheme.textSecondary,
     marginBottom: 8,
+    lineHeight: 18,
   },
   label: {
     marginTop: 8,
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
+    color: BankTheme.textSecondary,
   },
   input: {
     marginTop: 4,
-    borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 15,
+    fontWeight: '500',
   },
   rowTwo: {
     flexDirection: 'row',
@@ -230,14 +254,18 @@ const styles = StyleSheet.create({
   row: {
     marginHorizontal: 20,
     marginBottom: 12,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
+    padding: 16,
     gap: 4,
+  },
+  rowName: {
+    color: BankTheme.textPrimary,
+    fontSize: 16,
+    fontWeight: '800',
   },
   meta: {
     fontSize: 13,
-    opacity: 0.75,
+    color: BankTheme.textMuted,
+    fontWeight: '500',
   },
   rowFooter: {
     flexDirection: 'row',
@@ -245,31 +273,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
   },
+  rowAmount: {
+    color: BankTheme.textPrimary,
+    fontSize: 17,
+    fontWeight: '800',
+  },
   date: {
     fontSize: 14,
+    color: BankTheme.textSecondary,
+    fontWeight: '600',
   },
   empty: {
-    paddingHorizontal: 24,
-    paddingVertical: 32,
+    marginHorizontal: 20,
+    marginVertical: 24,
+    padding: 24,
     alignItems: 'center',
     gap: 8,
   },
+  emptyTitle: {
+    color: BankTheme.textPrimary,
+    fontSize: 18,
+    fontWeight: '800',
+  },
   emptyText: {
     textAlign: 'center',
-    opacity: 0.8,
+    color: BankTheme.textSecondary,
+    fontSize: 14,
+    lineHeight: 20,
   },
   errorWrap: {
+    margin: 24,
     padding: 24,
     gap: 12,
   },
   errorTitle: {
     fontSize: 18,
-    fontWeight: '600',
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
   },
   errorBody: {
-    color: '#c62828',
+    color: BankTheme.danger,
+    fontSize: 15,
+    lineHeight: 22,
   },
   retry: {
     alignSelf: 'flex-start',
+    paddingVertical: 6,
+  },
+  retryText: {
+    color: BankTheme.accent,
+    fontSize: 16,
+    fontWeight: '800',
   },
 });

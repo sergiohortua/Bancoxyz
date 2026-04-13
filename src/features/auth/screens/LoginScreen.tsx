@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -6,16 +7,16 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { NeomorphSurface } from '@/components/ui/neomorph-surface';
+import { BankTheme } from '@/constants/bank-theme';
 import {
   bankApiEndpoints,
   bankRequest,
@@ -27,8 +28,6 @@ import { useAppDispatch } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
 
 export const LoginScreen = () => {
-  const colorScheme = useColorScheme() ?? 'light';
-  const colors = Colors[colorScheme];
   const router = useRouter();
   const dispatch = useAppDispatch();
   const [email, setEmail] = useState('');
@@ -60,84 +59,74 @@ export const LoginScreen = () => {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: colors.background }]}
-      edges={['top', 'bottom']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}>
-        <ThemedView style={styles.inner}>
-          <ThemedText type="title" style={styles.brand}>
-            BancoXYZ
-          </ThemedText>
-          <ThemedText style={styles.lead}>Inicia sesión con tu cuenta (API real)</ThemedText>
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.flex}>
+          <View style={styles.inner}>
+            <Text style={styles.brand}>BancoXYZ</Text>
+            <Text style={styles.lead}>Inicia sesión con tu cuenta (API real)</Text>
 
-          <ThemedText style={styles.label}>Correo electrónico</ThemedText>
-          <TextInput
-            accessibilityLabel="Correo electrónico"
-            autoCapitalize="none"
-            autoComplete="email"
-            editable={!loginMutation.isPending}
-            keyboardType="email-address"
-            onChangeText={setEmail}
-            placeholder="nombre@ejemplo.com"
-            placeholderTextColor={colors.icon}
-            style={[
-              styles.input,
-              {
-                color: colors.text,
-                borderColor: colors.icon,
-                backgroundColor: colorScheme === 'dark' ? '#1c1c1e' : '#f5f5f5',
-              },
-            ]}
-            value={email}
-          />
+            <NeomorphSurface style={styles.card}>
+              <Text style={styles.label}>Correo electrónico</Text>
+              <TextInput
+                accessibilityLabel="Correo electrónico"
+                autoCapitalize="none"
+                autoComplete="email"
+                editable={!loginMutation.isPending}
+                keyboardType="email-address"
+                onChangeText={setEmail}
+                placeholder="nombre@ejemplo.com"
+                placeholderTextColor={BankTheme.textMuted}
+                style={styles.input}
+                value={email}
+              />
 
-          <ThemedText style={styles.label}>Contraseña</ThemedText>
-          <TextInput
-            accessibilityLabel="Contraseña"
-            autoCapitalize="none"
-            autoComplete="password"
-            editable={!loginMutation.isPending}
-            onChangeText={setPassword}
-            placeholder="••••••••"
-            placeholderTextColor={colors.icon}
-            secureTextEntry
-            style={[
-              styles.input,
-              {
-                color: colors.text,
-                borderColor: colors.icon,
-                backgroundColor: colorScheme === 'dark' ? '#1c1c1e' : '#f5f5f5',
-              },
-            ]}
-            value={password}
-          />
+              <Text style={styles.label}>Contraseña</Text>
+              <TextInput
+                accessibilityLabel="Contraseña"
+                autoCapitalize="none"
+                autoComplete="password"
+                editable={!loginMutation.isPending}
+                onChangeText={setPassword}
+                placeholder="••••••••"
+                placeholderTextColor={BankTheme.textMuted}
+                secureTextEntry
+                style={styles.input}
+                value={password}
+              />
 
-          <Pressable
-            accessibilityRole="button"
-            disabled={loginMutation.isPending}
-            onPress={onLogin}
-            style={({ pressed }) => [
-              styles.button,
-              {
-                backgroundColor: colors.tint,
-                opacity: loginMutation.isPending ? 0.65 : pressed ? 0.88 : 1,
-              },
-            ]}>
-            {loginMutation.isPending ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <ThemedText style={styles.buttonLabel}>Entrar</ThemedText>
-            )}
-          </Pressable>
-        </ThemedView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+              <Pressable
+                accessibilityRole="button"
+                disabled={loginMutation.isPending}
+                onPress={onLogin}
+                style={({ pressed }) => [
+                  styles.buttonWrap,
+                  { opacity: loginMutation.isPending ? 0.65 : pressed ? 0.9 : 1 },
+                ]}>
+                <View style={styles.buttonSolid}>
+                  {loginMutation.isPending ? (
+                    <ActivityIndicator color="#fff" />
+                  ) : (
+                    <Text style={styles.buttonLabel}>Entrar</Text>
+                  )}
+                </View>
+              </Pressable>
+            </NeomorphSurface>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: BankTheme.canvas,
+  },
   safe: {
     flex: 1,
   },
@@ -147,40 +136,70 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     paddingHorizontal: 24,
-    paddingTop: 16,
+    paddingTop: 28,
     gap: 8,
   },
   brand: {
+    color: BankTheme.textPrimary,
+    fontSize: 34,
+    fontWeight: '900',
+    letterSpacing: -0.5,
     marginBottom: 4,
   },
   lead: {
-    marginBottom: 24,
-    opacity: 0.85,
+    marginBottom: 28,
+    color: BankTheme.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+  },
+  card: {
+    padding: 22,
+    gap: 4,
   },
   label: {
-    marginTop: 8,
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: 10,
+    fontSize: 13,
+    fontWeight: '700',
+    color: BankTheme.textSecondary,
   },
   input: {
     marginTop: 6,
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  button: {
-    marginTop: 28,
-    borderRadius: 10,
+    borderRadius: 14,
+    paddingHorizontal: 16,
     paddingVertical: 14,
+    fontSize: 16,
+    fontWeight: '500',
+    color: BankTheme.textPrimary,
+    backgroundColor: BankTheme.inset,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.35)',
+  },
+  buttonWrap: {
+    marginTop: 26,
+    borderRadius: 16,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.35,
+        shadowRadius: 16,
+      },
+      default: { elevation: 10 },
+    }),
+  },
+  buttonSolid: {
+    borderRadius: 16,
+    paddingVertical: 16,
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: 52,
     justifyContent: 'center',
+    backgroundColor: BankTheme.primarySolid,
   },
   buttonLabel: {
     color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '800',
   },
 });
