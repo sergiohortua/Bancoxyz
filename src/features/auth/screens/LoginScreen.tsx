@@ -1,11 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -13,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NeomorphSurface } from '@/components/ui/neomorph-surface';
 import { BankTheme } from '@/constants/bank-theme';
@@ -27,11 +28,17 @@ import {
 import { useAppDispatch } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
 
+type LoginErrorSheet = { title: string; message: string };
+
 export const LoginScreen = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState<boolean>(false);
+  const [passwordError, setPasswordError] = useState<boolean>(false);
+  const [loginErrorSheet, setLoginErrorSheet] = useState<LoginErrorSheet | null>(null);
 
   const loginMutation = useMutation({
     mutationFn: (body: LoginRequestBody) =>
@@ -47,15 +54,19 @@ export const LoginScreen = () => {
     },
     onError: (error: unknown) => {
       const msg = isBankApiError(error) ? error.message : 'No se pudo iniciar sesión.';
-      Alert.alert('Error de acceso', msg);
+      setLoginErrorSheet({ title: 'Error de acceso', message: msg });
     },
   });
 
   const onLogin = () => {
+    console.log('click entrar');
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Datos incompletos', 'Introduce correo y contraseña.');
+      setEmailError(true);
+      setPasswordError(true);
       return;
     }
+    setEmailError(false);
+    setPasswordError(false);
     loginMutation.mutate({ email: email.trim(), password });
   };
 
@@ -72,32 +83,40 @@ export const LoginScreen = () => {
 
             <NeomorphSurface style={styles.card}>
               <Text style={styles.label}>Correo electrónico</Text>
-              <TextInput
-                accessibilityLabel="Correo electrónico"
-                autoCapitalize="none"
-                autoComplete="email"
-                editable={!loginMutation.isPending}
-                keyboardType="email-address"
-                onChangeText={setEmail}
-                placeholder="nombre@ejemplo.com"
-                placeholderTextColor={BankTheme.textMuted}
-                style={styles.input}
-                value={email}
-              />
+              <View>
+                <TextInput
+                  accessibilityLabel="Correo electrónico"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  editable={!loginMutation.isPending}
+                  keyboardType="email-address"
+                  onChangeText={setEmail}
+                  placeholder="nombre@ejemplo.com"
+                  placeholderTextColor={BankTheme.textMuted}
+                  style={styles.input}
+                  value={email}
+
+                />
+                {emailError ? <Text style={styles.error}>{'Digite su correo electrónico'}</Text> : null}
+              </View>
 
               <Text style={styles.label}>Contraseña</Text>
-              <TextInput
-                accessibilityLabel="Contraseña"
-                autoCapitalize="none"
-                autoComplete="password"
-                editable={!loginMutation.isPending}
-                onChangeText={setPassword}
-                placeholder="••••••••"
-                placeholderTextColor={BankTheme.textMuted}
-                secureTextEntry
-                style={styles.input}
-                value={password}
-              />
+              <View>
+
+                <TextInput
+                  accessibilityLabel="Contraseña"
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  editable={!loginMutation.isPending}
+                  onChangeText={setPassword}
+                  placeholder="••••••••"
+                  placeholderTextColor={BankTheme.textMuted}
+                  secureTextEntry
+                  style={styles.input}
+                  value={password}
+                />
+                {passwordError ? <Text style={styles.error}>{'Digite su contraseña'}</Text> : null}
+              </View>
 
               <Pressable
                 accessibilityRole="button"
@@ -119,6 +138,43 @@ export const LoginScreen = () => {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setLoginErrorSheet(null)}
+        transparent
+        visible={loginErrorSheet !== null}>
+        <View style={styles.errorModalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar diálogo de error"
+            onPress={() => setLoginErrorSheet(null)}
+            style={styles.errorModalBackdrop}
+          />
+          <View style={styles.errorModalWrap} pointerEvents="box-none">
+            <View
+              style={[
+                styles.errorSheet,
+                { paddingBottom: Math.max(insets.bottom, 20) },
+              ]}>
+              <View style={styles.errorSheetHeader}>
+                <Text style={styles.errorSheetTitle} numberOfLines={2}>
+                  {loginErrorSheet?.title}
+                </Text>
+                <Pressable
+                  accessibilityLabel="Cerrar"
+                  accessibilityRole="button"
+                  hitSlop={12}
+                  onPress={() => setLoginErrorSheet(null)}
+                  style={({ pressed }) => [styles.errorSheetClose, { opacity: pressed ? 0.65 : 1 }]}>
+                  <Ionicons name="close" size={26} color={BankTheme.textPrimary} />
+                </Pressable>
+              </View>
+              <Text style={styles.errorSheetMessage}>{loginErrorSheet?.message}</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -202,5 +258,56 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 17,
     fontWeight: '800',
+  },
+  error: {
+    color: BankTheme.danger,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  errorModalRoot: {
+    flex: 1,
+  },
+  errorModalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  errorModalWrap: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+  },
+  errorSheet: {
+    backgroundColor: BankTheme.surface,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+    borderBottomWidth: 0,
+  },
+  errorSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    minHeight: 40,
+  },
+  errorSheetTitle: {
+    flex: 1,
+    paddingTop: 4,
+    fontSize: 17,
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
+  },
+  errorSheetClose: {
+    marginTop: 2,
+    padding: 4,
+  },
+  errorSheetMessage: {
+    marginTop: 10,
+    marginBottom: 8,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+    color: BankTheme.textSecondary,
   },
 });

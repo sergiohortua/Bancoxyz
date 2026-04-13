@@ -1,5 +1,5 @@
-import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { Provider } from 'react-redux';
 import 'react-native-reanimated';
 
 import RootNavigationShell from '@/components/root-navigation-shell';
