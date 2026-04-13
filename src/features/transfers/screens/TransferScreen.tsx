@@ -53,11 +53,16 @@ export const TransferScreen = () => {
   const [formError, setFormError] = useState<string | null>(null);
 
   const transferMutation = useMutation({
-    mutationFn: (body: TransferRequestBody) =>
-      bankRequestWithAuth<TransferResponse>(bankApiEndpoints.transfer, {
+    mutationFn: async (body: TransferRequestBody) => {
+      console.log('[transfer] POST', bankApiEndpoints.transfer, {
+        jsonBody: body,
+        hasBearerToken: Boolean(token),
+      });
+      return bankRequestWithAuth<TransferResponse>(bankApiEndpoints.transfer, {
         method: 'POST',
         jsonBody: body,
-      }),
+      });
+    },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: bankQueryKeys.balance(token) }),

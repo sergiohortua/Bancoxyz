@@ -1,3 +1,5 @@
+import { useMutation } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
@@ -12,8 +14,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { useMutation } from '@tanstack/react-query';
 
 import { NeomorphSurface } from '@/components/ui/neomorph-surface';
 import { BankTheme } from '@/constants/bank-theme';
@@ -41,6 +41,7 @@ export const LoginScreen = () => {
         method: 'POST',
       }),
     onSuccess: (data) => {
+      console.log('data', data);
       dispatch(setCredentials({ token: data.token, user: data.user }));
       router.replace('/(app)');
     },

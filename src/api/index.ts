@@ -25,3 +25,4 @@ export {
 } from './client';
 
 export { bankRequestWithAuth } from './bankRequestWithAuth';
+export { normalizeTransferListResponse } from './normalizeTransferListResponse';

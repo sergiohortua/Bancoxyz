@@ -17,8 +17,8 @@ import {
   bankApiEndpoints,
   bankRequestWithAuth,
   isBankApiError,
+  normalizeTransferListResponse,
   type TransferListItem,
-  type TransferListResponse,
 } from '@/src/api';
 import {
   applyTransferFilters,
@@ -37,10 +37,12 @@ const formatMoney = (value: number, currency: string): string => {
 };
 
 const TransferRow = ({ item }: { item: TransferListItem }) => {
+  const payeerName = item.payeer?.name?.trim() ? item.payeer.name : '—';
+  const payeerDoc = item.payeer?.document ?? '';
   return (
     <NeomorphSurface style={styles.row}>
-      <Text style={styles.rowName}>{item.payeer.name}</Text>
-      <Text style={styles.meta}>{item.payeer.document}</Text>
+      <Text style={styles.rowName}>{payeerName}</Text>
+      <Text style={styles.meta}>{payeerDoc}</Text>
       <View style={styles.rowFooter}>
         <Text style={styles.rowAmount}>{formatMoney(item.value, item.currency)}</Text>
         <Text style={styles.date}>{item.date}</Text>
@@ -56,16 +58,21 @@ export const HistoryScreen = () => {
 
   const transfersQuery = useQuery({
     queryKey: bankQueryKeys.transfers(token),
-    queryFn: () =>
-      bankRequestWithAuth<TransferListResponse>(bankApiEndpoints.transferList, {
+    queryFn: async () => {
+      const data = await bankRequestWithAuth<unknown>(bankApiEndpoints.transferList, {
         method: 'GET',
-      }),
+      });
+      const rows = normalizeTransferListResponse(data);
+      if (__DEV__) {
+        console.log('[transferList] GET', bankApiEndpoints.transferList, { raw: data, normalized: rows });
+      }
+      return rows;
+    },
     enabled: !!token,
   });
 
   const filtered = useMemo(() => {
-    const raw = transfersQuery.data;
-    const rows = Array.isArray(raw) ? raw : [];
+    const rows = transfersQuery.data ?? [];
     return applyTransferFilters(rows, filters);
   }, [transfersQuery.data, filters]);
 
