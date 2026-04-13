@@ -82,7 +82,7 @@ export const LoginScreen = () => {
           style={styles.flex}>
           <View style={styles.inner}>
             <Text style={styles.brand}>BancoXYZ</Text>
-            <Text style={styles.lead}>Inicia sesión con tu cuenta (API real)</Text>
+            <Text style={styles.lead}>Inicia sesión con tu cuenta</Text>
 
             <NeomorphSurface style={styles.card}>
               <Text style={styles.label}>Correo electrónico</Text>
