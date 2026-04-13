@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -36,6 +36,7 @@ export const HomeScreen = () => {
   const user = useAppSelector((s) => s.auth.user);
   const token = useAppSelector((s) => s.auth.token);
   const [balanceHidden, setBalanceHidden] = useState(false);
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   const balanceQuery = useQuery({
     queryKey: bankQueryKeys.balance(token),
@@ -47,18 +48,14 @@ export const HomeScreen = () => {
   });
 
   const onLogout = () => {
-    Alert.alert('Cerrar sesión', '¿Salir de la aplicación?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Salir',
-        style: 'destructive',
-        onPress: () => {
-          dispatch(clearCredentials());
-          queryClient.clear();
-          router.replace('/login');
-        },
-      },
-    ]);
+    setLogoutModalVisible(true);
+  };
+
+  const confirmLogout = () => {
+    setLogoutModalVisible(false);
+    dispatch(clearCredentials());
+    queryClient.clear();
+    router.replace('/login');
   };
 
   const balance = balanceQuery.data?.accountBalance ?? 0;
@@ -130,6 +127,49 @@ export const HomeScreen = () => {
           <Text style={styles.hint}>Saldo obtenido desde la API (GET /balance).</Text>
         </ScrollView>
       </SafeAreaView>
+
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setLogoutModalVisible(false)}
+        transparent
+        visible={logoutModalVisible}>
+        <View style={styles.logoutModalRoot}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar cierre de sesión"
+            onPress={() => setLogoutModalVisible(false)}
+            style={styles.logoutModalBackdrop}
+          />
+          <View style={styles.logoutModalCenter} pointerEvents="box-none">
+            <View style={styles.logoutCard}>
+              <Text style={styles.logoutTitle}>Cerrar sesión</Text>
+              <Text style={styles.logoutMessage}>¿Salir de la aplicación?</Text>
+              <View style={styles.logoutActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setLogoutModalVisible(false)}
+                  style={({ pressed }) => [
+                    styles.logoutBtn,
+                    styles.logoutBtnSecondary,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.logoutBtnSecondaryLabel}>Cancelar</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={confirmLogout}
+                  style={({ pressed }) => [
+                    styles.logoutBtn,
+                    styles.logoutBtnDanger,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text style={styles.logoutBtnDangerLabel}>Salir</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -249,5 +289,81 @@ const styles = StyleSheet.create({
     color: BankTheme.textMuted,
     fontSize: 13,
     lineHeight: 18,
+  },
+  logoutModalRoot: {
+    flex: 1,
+  },
+  logoutModalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  logoutModalCenter: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  logoutCard: {
+    backgroundColor: BankTheme.surface,
+    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 20,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 12 },
+        shadowOpacity: 0.4,
+        shadowRadius: 20,
+      },
+      default: { elevation: 14 },
+    }),
+  },
+  logoutTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: BankTheme.textPrimary,
+    letterSpacing: -0.3,
+  },
+  logoutMessage: {
+    marginTop: 10,
+    fontSize: 15,
+    lineHeight: 22,
+    fontWeight: '500',
+    color: BankTheme.textSecondary,
+  },
+  logoutActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 22,
+  },
+  logoutBtn: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+  },
+  logoutBtnSecondary: {
+    backgroundColor: BankTheme.inset,
+    borderWidth: 1,
+    borderColor: BankTheme.borderSubtle,
+  },
+  logoutBtnSecondaryLabel: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: BankTheme.textSecondary,
+  },
+  logoutBtnDanger: {
+    backgroundColor: 'rgba(255,122,122,0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,122,122,0.35)',
+  },
+  logoutBtnDangerLabel: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: BankTheme.danger,
   },
 });
