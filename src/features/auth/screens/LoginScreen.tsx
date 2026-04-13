@@ -32,7 +32,6 @@ type LoginErrorSheet = { title: string; message: string };
 
 export const LoginScreen = () => {
   const router = useRouter();
-  console.log('Router', router);
   const dispatch = useAppDispatch();
   const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
@@ -42,6 +41,7 @@ export const LoginScreen = () => {
   const [loginErrorSheet, setLoginErrorSheet] = useState<LoginErrorSheet | null>(null);
 
   const loginMutation = useMutation({
+    //mutationFn: es la funcion que se encarga de hacer la peticion a la API
     mutationFn: (body: LoginRequestBody) =>
       bankRequest<LoginResponse>(bankApiEndpoints.login, {
         withAuth: false,
@@ -49,10 +49,11 @@ export const LoginScreen = () => {
         method: 'POST',
       }),
     onSuccess: (data) => {
-      console.log('data', data);
+      //Si la peticion es exitosa, se setean las credenciales y se redirige a la pantalla de inicio
       dispatch(setCredentials({ token: data.token, user: data.user }));
       router.replace('/(app)');
     },
+    //Si existe un error, se muestra un mensaje de error en el modal
     onError: (error: unknown) => {
       const msg = isBankApiError(error) ? error.message : 'No se pudo iniciar sesión.';
       setLoginErrorSheet({ title: 'Error de acceso', message: msg });
@@ -60,7 +61,7 @@ export const LoginScreen = () => {
   });
 
   const onLogin = () => {
-    console.log('click entrar');
+    //Si el correo o la contraseña no son validos, se muestra un mensaje de error en el modal
     if (!email.trim() || !password.trim()) {
       setEmailError(true);
       setPasswordError(true);
@@ -68,6 +69,7 @@ export const LoginScreen = () => {
     }
     setEmailError(false);
     setPasswordError(false);
+    //Se hace la peticion a la API
     loginMutation.mutate({ email: email.trim(), password });
   };
 

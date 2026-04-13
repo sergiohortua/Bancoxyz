@@ -179,19 +179,11 @@ export const TransferScreen = () => {
 
   const transferMutation = useMutation({
     mutationFn: async (body: TransferRequestBody) => {
-      if (__DEV__) {
-        console.log('[transfer] POST request', bankApiEndpoints.transfer, {
-          jsonBody: body,
-          hasBearerToken: Boolean(token),
-        });
-      }
+      //response: es la respuesta de la API
       const response = await bankRequestWithAuth<TransferResponse>(bankApiEndpoints.transfer, {
         method: 'POST',
         jsonBody: body,
       });
-      if (__DEV__) {
-        console.log('[transfer] POST response', bankApiEndpoints.transfer, '→', response);
-      }
       return response;
     },
     onSuccess: async () => {

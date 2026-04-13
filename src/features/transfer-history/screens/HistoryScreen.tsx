@@ -20,11 +20,7 @@ import {
   normalizeTransferListResponse,
   type TransferListItem,
 } from '@/src/api';
-import {
-  applyTransferFilters,
-  emptyTransferFilters,
-  type TransferListFilterState,
-} from '@/src/lib/transferFilters';
+import { applyTransferFilters, emptyTransferFilters, type TransferListFilterState } from '@/src/lib/transferFilters';
 import { bankQueryKeys } from '@/src/query/queryKeys';
 import { useAppSelector } from '@/src/store/hooks';
 
@@ -59,13 +55,12 @@ export const HistoryScreen = () => {
   const transfersQuery = useQuery({
     queryKey: bankQueryKeys.transfers(token),
     queryFn: async () => {
+      //data: es la respuesta de la API
       const data = await bankRequestWithAuth<unknown>(bankApiEndpoints.transferList, {
         method: 'GET',
       });
+      
       const rows = normalizeTransferListResponse(data);
-      if (__DEV__) {
-        console.log('[transferList] GET', bankApiEndpoints.transferList, { raw: data, normalized: rows });
-      }
       return rows;
     },
     enabled: !!token,
@@ -85,70 +80,18 @@ export const HistoryScreen = () => {
     [],
   );
 
-  const setField =
-    (key: keyof TransferListFilterState) =>
-    (text: string): void => {
-      setFilters((prev) => ({ ...prev, [key]: text }));
-    };
-
   const listHeader = (
     <NeomorphSurface variant="inset" style={styles.filters}>
       <Text style={styles.filtersTitle}>Filtros</Text>
-      <Text style={styles.filterHint}>Nombre del beneficiario, importe y fechas (AAAA-MM-DD).</Text>
+      <Text style={styles.filterHint}>Busca por nombre del destinatario (sin distinguir mayúsculas).</Text>
       <Text style={styles.label}>Destinatario (nombre)</Text>
       <TextInput
-        onChangeText={setField('nameQuery')}
+        onChangeText={(text) => setFilters((prev) => ({ ...prev, nameQuery: text }))}
         placeholder="Contiene…"
         placeholderTextColor={BankTheme.textMuted}
         style={[styles.input, inputSurface]}
         value={filters.nameQuery}
       />
-      <View style={styles.rowTwo}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Valor mín.</Text>
-          <TextInput
-            keyboardType="decimal-pad"
-            onChangeText={setField('minAmount')}
-            placeholder="0"
-            placeholderTextColor={BankTheme.textMuted}
-            style={[styles.input, inputSurface]}
-            value={filters.minAmount}
-          />
-        </View>
-        <View style={styles.half}>
-          <Text style={styles.label}>Valor máx.</Text>
-          <TextInput
-            keyboardType="decimal-pad"
-            onChangeText={setField('maxAmount')}
-            placeholder="9999"
-            placeholderTextColor={BankTheme.textMuted}
-            style={[styles.input, inputSurface]}
-            value={filters.maxAmount}
-          />
-        </View>
-      </View>
-      <View style={styles.rowTwo}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Desde fecha</Text>
-          <TextInput
-            onChangeText={setField('dateFrom')}
-            placeholder="2026-03-01"
-            placeholderTextColor={BankTheme.textMuted}
-            style={[styles.input, inputSurface]}
-            value={filters.dateFrom}
-          />
-        </View>
-        <View style={styles.half}>
-          <Text style={styles.label}>Hasta fecha</Text>
-          <TextInput
-            onChangeText={setField('dateTo')}
-            placeholder="2026-12-31"
-            placeholderTextColor={BankTheme.textMuted}
-            style={[styles.input, inputSurface]}
-            value={filters.dateTo}
-          />
-        </View>
-      </View>
     </NeomorphSurface>
   );
 
@@ -250,13 +193,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 15,
     fontWeight: '500',
-  },
-  rowTwo: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  half: {
-    flex: 1,
   },
   row: {
     marginHorizontal: 20,

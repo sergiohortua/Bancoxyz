@@ -38,6 +38,7 @@ export const HomeScreen = () => {
   const [balanceHidden, setBalanceHidden] = useState(false);
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
+  //useQuery: es el hook que se encarga de hacer la peticion a la API y ejecutar la query
   const balanceQuery = useQuery({
     queryKey: bankQueryKeys.balance(token),
     queryFn: () =>
@@ -46,8 +47,6 @@ export const HomeScreen = () => {
       }),
     enabled: !!token,
   });
-
-  console.log('balanceQuery', balanceQuery.data);
 
   const onLogout = () => {
     setLogoutModalVisible(true);
