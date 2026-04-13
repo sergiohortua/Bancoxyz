@@ -1,5 +1,5 @@
+import { useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { useRouter, useSegments } from 'expo-router';
 
 import { useAppSelector } from '@/src/store/hooks';
 
@@ -7,8 +7,13 @@ export const useAuthGuard = () => {
   const token = useAppSelector((s) => s.auth.token);
   const segments = useSegments();
   const router = useRouter();
+  const rootNavigation = useRootNavigationState();
 
   useEffect(() => {
+    if (!rootNavigation?.key) {
+      return;
+    }
+
     const group = segments[0];
     if (!group) {
       return;
@@ -18,11 +23,20 @@ export const useAuthGuard = () => {
       return;
     }
 
-    if (!token && group === '(app)') {
-      router.replace('/login');
+    const shouldSendToLogin = !token && group === '(app)';
+    const shouldSendToApp = Boolean(token) && group === '(auth)';
+    if (!shouldSendToLogin && !shouldSendToApp) {
+      return;
     }
-    if (token && group === '(auth)') {
-      router.replace('/(app)');
-    }
-  }, [token, segments, router]);
+
+    const id = setTimeout(() => {
+      if (shouldSendToLogin) {
+        router.replace('/login');
+      } else if (shouldSendToApp) {
+        router.replace('/(app)');
+      }
+    }, 0);
+
+    return () => clearTimeout(id);
+  }, [token, segments, router, rootNavigation?.key]);
 };

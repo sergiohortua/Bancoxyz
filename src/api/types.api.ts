@@ -1,5 +1,5 @@
 /**
- * Contratos JSON de la API BancoXYZ .
+ * Contratos JSON de la API BancoXYZ.
  */
 
 /** POST /login — cuerpo */
