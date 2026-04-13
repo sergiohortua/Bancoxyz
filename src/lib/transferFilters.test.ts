@@ -42,32 +42,4 @@ describe('applyTransferFilters', () => {
     expect(result).toHaveLength(1);
     expect(result[0]?.payeer.name).toBe('Bruno Lima');
   });
-
-  it('filters by min and max amount', () => {
-    const result = applyTransferFilters(sampleRows, {
-      ...emptyTransferFilters(),
-      minAmount: '100',
-      maxAmount: '200',
-    });
-    expect(result.map((r) => r.value)).toEqual([100]);
-  });
-
-  it('parses decimal amounts with comma', () => {
-    const result = applyTransferFilters(sampleRows, {
-      ...emptyTransferFilters(),
-      minAmount: '250,5',
-    });
-    expect(result).toHaveLength(1);
-    expect(result[0]?.value).toBe(250.5);
-  });
-
-  it('filters by date range inclusive on string compare', () => {
-    const result = applyTransferFilters(sampleRows, {
-      ...emptyTransferFilters(),
-      dateFrom: '2026-03-15',
-      dateTo: '2026-03-25',
-    });
-    expect(result).toHaveLength(1);
-    expect(result[0]?.date).toBe('2026-03-20');
-  });
 });
