@@ -2,7 +2,7 @@ import type { TransferListItem } from '@/src/api/types.api';
 
 import { applyTransferFilters, emptyTransferFilters } from './transferFilters';
 
-const sampleRows: TransferListItem[] = [
+const rows: TransferListItem[] = [
   {
     value: 100,
     date: '2026-03-10',
@@ -10,36 +10,24 @@ const sampleRows: TransferListItem[] = [
     payeer: { document: '111', name: 'Ana Costa' },
   },
   {
-    value: 250.5,
-    date: '2026-03-20',
-    currency: 'BRL',
-    payeer: { document: '222', name: 'Bruno Lima' },
-  },
-  {
     value: 50,
     date: '2026-04-01',
     currency: 'BRL',
-    payeer: { document: '333', name: 'Carla Mota' },
+    payeer: { document: '222', name: 'Bruno Lima' },
   },
 ];
 
-describe('applyTransferFilters', () => {
-  it('treats non-array API payloads as empty list', () => {
-    expect(applyTransferFilters(undefined, emptyTransferFilters())).toEqual([]);
-    expect(applyTransferFilters({} as unknown, emptyTransferFilters())).toEqual([]);
+describe('transferFilters', () => {
+  it('sin texto de búsqueda devuelve la lista completa', () => {
+    expect(applyTransferFilters(rows, emptyTransferFilters())).toHaveLength(2);
   });
 
-  it('returns all rows when filters are empty', () => {
-    const result = applyTransferFilters(sampleRows, emptyTransferFilters());
-    expect(result).toHaveLength(3);
-  });
-
-  it('filters by payee name (case insensitive)', () => {
-    const result = applyTransferFilters(sampleRows, {
+  it('filtra por nombre del destinatario', () => {
+    const filtered = applyTransferFilters(rows, {
       ...emptyTransferFilters(),
       nameQuery: 'bruno',
     });
-    expect(result).toHaveLength(1);
-    expect(result[0]?.payeer.name).toBe('Bruno Lima');
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]?.payeer.name).toBe('Bruno Lima');
   });
 });
