@@ -1,57 +1,43 @@
 # Banco Sean Hope (BancoXYZ)
 
-App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha, opción de programar transferencia e historial con filtros (incluido filtro por destinatario).
+App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha y opción de programar transferencia e historial con filtro por destinatario.
 
 ## Requisitos
 
 - **Node.js** 20 LTS o superior (recomendado para Expo SDK 54).
-- Cuenta de desarrollo en [Expo](https://expo.dev) si usas builds o servicios asociados.
 - Para Android: Android Studio / emulador o dispositivo con depuración USB.
 - Para iOS (solo macOS): Xcode o simulador.
 
 ## Instalación
 
-- Clona el repositorio (`git clone` con la URL de tu remoto).
-- Abre el proyecto en tu IDE preferido.
-- Desde la terminal:
+- Clonar el repositorio con git clone xxxxxxx
+- Abrir el proyecto en tu IDE preferido.
+- Desde la terminal ejecutar:
 
 ```bash
 npm install
 ```
 
-```bash
-cp .env.example .env
-```
+Cuando se instalen las dependencias ejecuta desde la terminal:
 
-## Ejecutar la aplicación
-
-```bash
-npx expo start
-```
-
-Desde el menú de Expo puedes abrir **Android**, **iOS** o **web**.
-
-### Android
+## 1. Para Android:
 
 ```bash
 npm run android
 ```
-
-En la carpeta `scripts` hay un script que abre Android Studio para generar un APK si lo necesitas:
-
+Tambien en la carpeta scripts existe un archivo que al ejecutarlo con:
 ```bash
 bash scripts/open-android-studio.sh
 ```
+abre android studio y puedes generar un apk para compartir. 
 
-### iOS
+## 2. Para iOS:
 
 ```bash
 npm run ios
 ```
 
-### Web
-
-En web solo verás la pantalla de inicio de sesión; con credenciales de prueba puede fallar por **CORS** frente a la API.
+## 3. Para web (Es importante que sepas que en web solo verás la pantalla de inicio de sesión. Si usas cualquier credencial no te servirá porque faltan permisos de CORS).
 
 ```bash
 npm run web
@@ -65,9 +51,9 @@ npm run web
 | 2 | Alejo Topaz     | alejo@topaz.com     | 2222       |
 | 3 | Wilson Topaz    | wilson@topaz.com    | 3333       |
 
-La API puede aceptar el token de prueba `fake-jwt-token` en entornos simplificados; en la app normal el **Bearer** se obtiene tras el login.
-
 ## Pruebas unitarias (Jest)
+
+Ejecuta desde la terminal:
 
 ```bash
 npm test
@@ -83,5 +69,4 @@ npm run test:watch
 
 ```bash
 npm run lint
-npx tsc --noEmit
 ```
