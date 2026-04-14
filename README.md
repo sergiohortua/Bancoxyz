@@ -1,6 +1,6 @@
 # Banco Sean Hope (BancoXYZ)
 
-App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha y opcion de programar transferencia e historial con filtro por destinatario.
+App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha y opción de programar transferencia e historial con filtro por destinatario.
 
 ## Requisitos
 
@@ -10,9 +10,9 @@ App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Route
 
 ## Instalación
 
--Clonar el repositorio con git clone xxxxxxx
--Abrir el proyecto en tu IDE preferido.
--Desde la terminal ejecutar:
+- Clonar el repositorio con git clone xxxxxxx
+- Abrir el proyecto en tu IDE preferido.
+- Desde la terminal ejecutar:
 
 ```bash
 npm install
@@ -20,19 +20,23 @@ npm install
 
 Cuando se instalen las dependencias ejecuta desde la terminal:
 
-## 1- Para Android:
+## 1. Para Android:
+
 ```bash
 npm run android
 ```
-## 2- Para IOS:
+
+## 2. Para iOS:
+
 ```bash
 npm run ios
 ```
-## 3-Para web (Es importante que sepas que en web solo veras la pantalla de inicio de sesion. Si usas cualquier credencial no te servira por que faltan permisos de CORS).
+
+## 3. Para web (Es importante que sepas que en web solo verás la pantalla de inicio de sesión. Si usas cualquier credencial no te servirá porque faltan permisos de CORS).
+
 ```bash
 npm run web
 ```
-
 
 ## Credenciales de prueba (API)
 
@@ -42,10 +46,9 @@ npm run web
 | 2 | Alejo Topaz     | alejo@topaz.com     | 2222       |
 | 3 | Wilson Topaz    | wilson@topaz.com    | 3333       |
 
-
 ## Pruebas unitarias (Jest)
 
-Ejecuta desde la terminal: 
+Ejecuta desde la terminal:
 
 ```bash
 npm test
@@ -56,7 +59,6 @@ Modo observación (vuelve a ejecutar al cambiar código):
 ```bash
 npm run test:watch
 ```
-
 
 ## Calidad de código
 
