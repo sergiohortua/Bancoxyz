@@ -25,6 +25,11 @@ Cuando se instalen las dependencias ejecuta desde la terminal:
 ```bash
 npm run android
 ```
+Tambien en la carpeta scripts existe un archivo que al ejecutarlo con:
+```bash
+bash scripts/open-android-studio.sh
+```
+abre android studio y puedes generar un apk para compartir. 
 
 ## 2. Para iOS:
 
