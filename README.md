@@ -1,6 +1,6 @@
 # Banco Sean Hope (BancoXYZ)
 
-App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha e historial con filtros.
+App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Router**, **Redux Toolkit** y **TanStack Query** para el flujo de la prueba BancoXYZ: inicio de sesión, saldo, transferencias con fecha, opción de programar transferencia e historial con filtros (incluido filtro por destinatario).
 
 ## Requisitos
 
@@ -11,10 +11,13 @@ App móvil con **Expo** (SDK 54), **React Native**, **TypeScript**, **Expo Route
 
 ## Instalación
 
+- Clona el repositorio (`git clone` con la URL de tu remoto).
+- Abre el proyecto en tu IDE preferido.
+- Desde la terminal:
+
 ```bash
 npm install
 ```
-
 
 ```bash
 cp .env.example .env
@@ -26,11 +29,31 @@ cp .env.example .env
 npx expo start
 ```
 
-Desde el menú de Expo puedes abrir **Android**, **iOS** o **web**. También puedes usar:
+Desde el menú de Expo puedes abrir **Android**, **iOS** o **web**.
+
+### Android
 
 ```bash
 npm run android
+```
+
+En la carpeta `scripts` hay un script que abre Android Studio para generar un APK si lo necesitas:
+
+```bash
+bash scripts/open-android-studio.sh
+```
+
+### iOS
+
+```bash
 npm run ios
+```
+
+### Web
+
+En web solo verás la pantalla de inicio de sesión; con credenciales de prueba puede fallar por **CORS** frente a la API.
+
+```bash
 npm run web
 ```
 
@@ -55,7 +78,6 @@ Modo observación (vuelve a ejecutar al cambiar código):
 ```bash
 npm run test:watch
 ```
-
 
 ## Calidad de código
 

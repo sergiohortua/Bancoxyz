@@ -9,7 +9,7 @@ const AuthLayout = () => (
     <Stack.Screen
       name="login"
       options={{
-        title: 'Iniciar sesión',
+        headerShown: false,
       }}
     />
   </Stack>

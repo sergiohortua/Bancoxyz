@@ -1,42 +1,57 @@
 import { Tabs } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
+import { BankTabIcon } from '@/components/bank-tab-icon';
 import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { BankTheme, bankTabBarStyle } from '@/constants/bank-theme';
 
 const AppLayout = () => {
-  const colorScheme = useColorScheme();
-
   return (
-    <Tabs
+    <>
+      <StatusBar style="light" />
+      <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: BankTheme.accent,
+        tabBarInactiveTintColor: BankTheme.textMuted,
         headerShown: false,
         tabBarButton: HapticTab,
+        tabBarStyle: bankTabBarStyle,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          marginBottom: 4,
+        },
+        tabBarItemStyle: {
+          paddingTop: 4,
+        },
       }}>
       <Tabs.Screen
         name="index"
         options={{
           title: 'Inicio',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+          tabBarIcon: ({ color, focused }) => <BankTabIcon focused={focused} name="home" color={color} />,
         }}
       />
       <Tabs.Screen
         name="transfers"
         options={{
           title: 'Transferir',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <BankTabIcon focused={focused} name="transfer" color={color} />
+          ),
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: 'Historial',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="list.bullet" color={color} />,
+          tabBarIcon: ({ color, focused }) => (
+            <BankTabIcon focused={focused} name="history" color={color} />
+          ),
         }}
       />
     </Tabs>
+    </>
   );
 };
 
